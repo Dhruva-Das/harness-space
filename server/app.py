@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from config import settings
 from models.pydantic_models import Message, Tool
+from services.file_service import read_file_tool
 from services.model_service import ModelError, ask_model
 from services.shell_service import SHELL_NAME, shell_tool
 from services.toolbox import Toolbox
@@ -30,7 +31,7 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("prompt", nargs="+", help="what you want done")
     options = parser.parse_args(arguments)
 
-    toolbox = Toolbox([shell_tool])
+    toolbox = Toolbox([shell_tool, read_file_tool])
     messages = [
         Message(role="system", content=system_prompt()),
         Message(role="user", content=" ".join(options.prompt)),

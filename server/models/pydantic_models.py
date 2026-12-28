@@ -72,3 +72,11 @@ class CommandResult(BaseModel):
 
     output: str
     exit_code: int | None  # None when it was stopped for taking too long
+
+
+class ReadFileArguments(BaseModel):
+    """What the model has to send when it uses the read_file tool."""
+
+    path: str = Field(description="The file to read; relative paths start in the current folder")
+    start_line: int = Field(default=1, ge=1, description="The first line to read")
+    line_count: int = Field(default=400, ge=1, le=2000, description="How many lines to read")
