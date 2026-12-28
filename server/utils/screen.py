@@ -1,3 +1,4 @@
+import sys
 from contextlib import AbstractContextManager
 
 from rich.console import Console
@@ -5,6 +6,7 @@ from rich.markdown import Markdown
 from rich.text import Text
 
 from models.pydantic_models import Answer, Tool, ToolCall, ToolResult, Usage
+from utils.line_reader import LineReader
 from utils.text_utils import first_lines, one_line
 
 SHOWN_LINES = 10  # of each result; the model gets more
@@ -16,12 +18,19 @@ class Screen:
 
     def __init__(self, console: Console | None = None) -> None:
         self.console = console or Console(highlight=False)
+        self.commands: list[str] = []  # what the input line can complete
+        self.reader: LineReader | None = None
         self.asked = False  # whether the user has already seen the call that is running
 
     def ask(self) -> str:
         """Wait for the user's next message."""
-        self.console.print("\n[bold cyan]you >[/] ", end="")
-        return input().strip()
+        self.console.print()
+        if not (sys.stdin.isatty() and self.console.is_terminal):  # a script, not a person
+            self.console.print("[bold cyan]you >[/] ", end="")
+            return input().strip()
+        if self.reader is None:
+            self.reader = LineReader(self.commands)
+        return self.reader.read().strip()
 
     def confirm(self, tool: Tool, preview: str) -> Answer:
         """Show what the model wants to do and ask whether it may."""

@@ -13,12 +13,14 @@ from services.toolbox import Toolbox
 from utils.screen import Screen
 from utils.text_utils import one_line
 
-HELP = """\
-/new      start a new chat
-/chats    open an earlier chat from this folder
-/rewind   go back to before one of your messages
-/help     show this list
-/exit     leave (ctrl-c works too)"""
+COMMANDS = {
+    "/new": "start a new chat",
+    "/chats": "open an earlier chat from this folder",
+    "/rewind": "go back to before one of your messages",
+    "/help": "show this list",
+    "/exit": "leave (ctrl-c works too)",
+}
+KEYS = "ctrl-j starts a new line, the up arrow brings back earlier messages"
 
 LISTED_CHATS = 20
 
@@ -29,6 +31,7 @@ class Chat:
     def __init__(self, toolbox: Toolbox, screen: Screen) -> None:
         self.toolbox = toolbox
         self.screen = screen
+        self.screen.commands = list(COMMANDS)
         self.start_over()
 
     def start_over(self) -> None:
@@ -98,10 +101,15 @@ class Chat:
             elif text == "/rewind":
                 self.rewind()
             elif text.startswith("/"):
-                self.screen.note(HELP)
+                self.show_help()
             elif text:
                 self.try_to_send(text)
         self.screen.note("Bye!")
+
+    def show_help(self) -> None:
+        """List the commands and the special keys."""
+        lines = [f"{name:<9} {what}" for name, what in COMMANDS.items()]
+        self.screen.note("\n".join([*lines, KEYS]))
 
     def try_to_send(self, text: str) -> None:
         """Send a message. A problem ends this turn, but not the chat."""
