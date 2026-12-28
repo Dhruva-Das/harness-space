@@ -78,6 +78,7 @@ class Tool(BaseModel):
     description: str
     arguments: type[BaseModel]  # the class that describes and checks the arguments
     run: Callable[[BaseModel], ToolResult]
+    preview: Callable[[BaseModel], str] | None = None  # shows what would happen, before the user decides
 
     def definition(self) -> dict:
         """The tool described the way the model provider wants it."""
@@ -132,3 +133,27 @@ class OpenSkillArguments(BaseModel):
     """What the model has to send when it uses the open_skill tool."""
 
     name: str = Field(description="The skill's name, as it is in the list")
+
+
+class WriteFileArguments(BaseModel):
+    """What the model has to send when it uses the write_file tool."""
+
+    path: str = Field(description="The file to write; missing folders are created")
+    content: str = Field(description="Everything the file should contain")
+
+
+class EditFileArguments(BaseModel):
+    """What the model has to send when it uses the edit_file tool."""
+
+    path: str = Field(description="The file to change")
+    old_text: str = Field(min_length=1, description="The exact text to replace, without line numbers")
+    new_text: str = Field(description="The text to put in its place")
+    replace_all: bool = Field(default=False, description="Change every place where old_text occurs")
+
+
+class FileChange(BaseModel):
+    """A change to a file that has been worked out but not saved."""
+
+    path: Path
+    before: str | None  # None when the file is new
+    after: str

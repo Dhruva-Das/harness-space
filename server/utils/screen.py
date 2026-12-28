@@ -1,6 +1,5 @@
 from contextlib import AbstractContextManager
 
-from pydantic import BaseModel
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.text import Text
@@ -9,6 +8,7 @@ from models.pydantic_models import Tool, ToolResult, Usage
 from utils.text_utils import first_lines
 
 SHOWN_LINES = 10  # of each result; the model gets more
+PREVIEW_LINES = 80  # of what the user is asked about
 
 
 class Screen:
@@ -22,11 +22,12 @@ class Screen:
         self.console.print("\n[bold cyan]you >[/] ", end="")
         return input().strip()
 
-    def confirm(self, tool: Tool, arguments: BaseModel) -> bool:
+    def confirm(self, tool: Tool, preview: str) -> bool:
         """Show what the model wants to do and ask whether it may."""
         self.console.print(f"\n[bold yellow]{tool.name}[/]")
-        for name, value in arguments.model_dump().items():
-            self.console.print(Text(f"  {name}: {value}"))
+        colours = {"+": "green", "-": "red", "@": "cyan"} if tool.preview else {}
+        for line in first_lines(preview, PREVIEW_LINES).splitlines():
+            self.console.print(Text(line, style=colours.get(line[:1], "")))
         self.console.print("[yellow]allow it? y/N >[/] ", end="")
         return input().strip().lower() in ("y", "yes")
 

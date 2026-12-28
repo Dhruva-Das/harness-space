@@ -23,7 +23,7 @@ def call(arguments: str, name: str = "add") -> ToolCall:
     return ToolCall(id="1", name=name, arguments=arguments)
 
 
-def yes(tool: Tool, arguments: BaseModel) -> bool:
+def yes(tool: Tool, preview: str) -> bool:
     return True
 
 
@@ -53,10 +53,10 @@ def test_every_failure_is_a_result_the_model_can_read(bad, reason):
 def test_a_no_stops_it_and_a_broken_call_is_never_asked_about():
     asked = []
 
-    def no(tool: Tool, arguments: BaseModel) -> bool:
-        asked.append(arguments)
+    def no(tool: Tool, preview: str) -> bool:
+        asked.append(preview)
         return False
 
     assert "said no" in toolbox.run(call('{"a": 2, "b": 3}'), no).text
     toolbox.run(call("{}"), no)
-    assert asked == [AddArguments(a=2, b=3)]
+    assert asked == ["  a: 2\n  b: 3"]

@@ -7,6 +7,7 @@ from services.model_service import ModelError
 from services.shell_service import shell_tool
 from services.skill_service import find_skills, open_skill_tool
 from services.toolbox import Toolbox
+from services.write_service import edit_file_tool, write_file_tool
 from utils.screen import Screen
 
 
@@ -20,7 +21,7 @@ def main(arguments: list[str] | None = None) -> None:
     search = find_skills()
     for problem in search.problems:
         screen.note(problem)
-    tools = [shell_tool, read_file_tool]
+    tools = [shell_tool, read_file_tool, write_file_tool, edit_file_tool]
     if search.skills:
         tools.append(open_skill_tool)
 
