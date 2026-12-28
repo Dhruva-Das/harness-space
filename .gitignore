@@ -1,0 +1,9 @@
+*.env
+*.env.*
+!.env.sample
+*__pycache__
+.venv
+.pytest_cache
+.claude
+notebooks
+assets

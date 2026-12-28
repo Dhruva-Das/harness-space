@@ -1,0 +1,9 @@
+# Model provider
+openai==3.76.1
+
+# Data validation and settings
+pydantic==2.14.4
+pydantic-settings==2.16.4
+
+# Development
+pytest==9.2.0

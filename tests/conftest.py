@@ -1,0 +1,32 @@
+import os
+import sys
+from collections.abc import Callable, Iterator
+from pathlib import Path
+
+import pytest
+
+TESTS = Path(__file__).parent
+sys.path[:0] = [str(TESTS), str(TESTS.parent / "server")]
+
+# Set before the settings are loaded. These win over .env, so tests never use your real key.
+os.environ["GEMINI_API_KEY"] = "test-key"
+os.environ["MODEL_NAME"] = "test-model"
+
+from config import settings  # noqa: E402
+from fake_provider import FakeProvider  # noqa: E402
+
+
+@pytest.fixture
+def provider(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[list[str | int]], FakeProvider]]:
+    """provider(["answer", ...]) starts a fake provider and points the settings at it."""
+    running = []
+
+    def start(answers: list[str | int]) -> FakeProvider:
+        fake = FakeProvider(answers)
+        running.append(fake)
+        monkeypatch.setattr(settings, "MODEL_BASE_URL", fake.url)
+        return fake
+
+    yield start
+    for fake in running:
+        fake.close()
