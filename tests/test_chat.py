@@ -5,6 +5,7 @@ from rich.console import Console
 
 from models.pydantic_models import ShellArguments, ToolCall
 from services.chat_service import Chat
+from services.plan_service import update_plan_tool
 from services.shell_service import shell_tool
 from services.toolbox import Toolbox
 from utils.screen import Screen
@@ -25,7 +26,7 @@ def talk(monkeypatch):
 
         monkeypatch.setattr("builtins.input", answer)
         shown = io.StringIO()
-        chat = Chat(Toolbox([shell_tool]), Screen(Console(file=shown, width=100)))
+        chat = Chat(Toolbox([shell_tool, update_plan_tool]), Screen(Console(file=shown, width=100)))
         chat.run()
         return chat, shown.getvalue()
 

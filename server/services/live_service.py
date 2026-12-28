@@ -2,13 +2,13 @@ import os
 import subprocess
 from datetime import datetime
 
-from models.pydantic_models import LiveFacts, Message
+from models.pydantic_models import LiveFacts, Message, PlanStep
 from services.seen_service import seen_files
 
 SHOWN_FILES = 10  # after a big change, such as another branch, the list could be very long
 
 
-def live_message() -> Message:
+def live_message(plan: list[PlanStep] | None = None) -> Message:
     """
     Facts that change all the time, as a message for the end of a request.
 
@@ -25,6 +25,9 @@ def live_message() -> Message:
         lines += [f"- {path}" for path in facts.outdated[:SHOWN_FILES]]
         if len(facts.outdated) > SHOWN_FILES:
             lines.append(f"- and {len(facts.outdated) - SHOWN_FILES} more")
+    if plan:
+        lines.append("Your plan:")
+        lines += [step.line() for step in plan]
     return Message(role="user", content="<live>\n" + "\n".join(lines) + "\n</live>")
 
 

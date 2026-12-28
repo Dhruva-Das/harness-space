@@ -29,6 +29,8 @@ alias hspace='~/harness-space/.venv/bin/python ~/harness-space/server/app.py'
 
 In a chat, `/new` starts over, `/chats` opens an earlier chat, `/rewind` goes back to before one of your messages and `/help` lists the commands. Chats are saved in `.hspace/chats` in your home folder. Nothing runs on your computer before you say yes to it.
 
+For a bigger job the model writes a plan and ticks off the steps as it works.
+
 ## Skills
 
 A skill is a file with instructions for one kind of work, such as how you write commit messages. Put it in `.hspace/skills/<name>/SKILL.md`, in a project or in your home folder:

@@ -4,4 +4,5 @@ Change them with edit_file, or write_file for a new one. Read a file before you 
 For everything else on the computer, use the shell.
 Commands run in {shell}.
 Every request ends with a <live> block. The program writes it, not the user. It has the current time and the state of git; use it when it matters and don't mention it otherwise. If it lists files that are different, your copy of them is old: read them again before you rely on them.
+For a job with three or more steps, write a plan with update_plan before you start. Mark a step as doing when you begin it and as done when you have checked that it worked. The <live> block repeats your plan until everything is done. Small jobs need no plan.
 Keep going until the task is done, then say in a few words what you found or changed.

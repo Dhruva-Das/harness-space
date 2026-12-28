@@ -5,6 +5,7 @@ from config import settings
 from services.chat_service import Chat
 from services.file_service import read_file_tool
 from services.model_service import ModelError
+from services.plan_service import update_plan_tool
 from services.shell_service import shell_tool
 from services.skill_service import find_skills, open_skill_tool
 from services.toolbox import Toolbox
@@ -26,7 +27,7 @@ def main(arguments: list[str] | None = None) -> None:
     search = find_skills()
     for problem in search.problems:
         screen.note(problem)
-    tools = [shell_tool, read_file_tool, write_file_tool, edit_file_tool]
+    tools = [shell_tool, read_file_tool, write_file_tool, edit_file_tool, update_plan_tool]
     if search.skills:
         tools.append(open_skill_tool)
 

@@ -50,5 +50,5 @@ def test_the_model_can_use_it(provider, capsys, monkeypatch, tmp_path):
     main(["what do my notes say?"])
     assert "remember the milk" in capsys.readouterr().out
     assert [tool["function"]["name"] for tool in fake.requests[0]["tools"]] == [
-        "shell", "read_file", "write_file", "edit_file",
+        "shell", "read_file", "write_file", "edit_file", "update_plan",
     ]

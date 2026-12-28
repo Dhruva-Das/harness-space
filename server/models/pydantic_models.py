@@ -26,6 +26,18 @@ class ToolCall(BaseModel):
         return call
 
 
+class PlanStep(BaseModel):
+    """One step of the plan the model makes for a bigger job."""
+
+    text: str = Field(min_length=1, max_length=200, description="What to do, in a few words")
+    status: Literal["open", "doing", "done"] = Field(default="open", description="How far this step is")
+
+    def line(self) -> str:
+        """The step with a box in front of it, the way a checklist is written."""
+        box = {"open": "[ ]", "doing": "[>]", "done": "[x]"}[self.status]
+        return f"{box} {self.text}"
+
+
 class Message(BaseModel):
     """One entry in the conversation."""
 
@@ -34,6 +46,7 @@ class Message(BaseModel):
     tool_calls: list[ToolCall] = []  # what the assistant asked for
     tool_call_id: str | None = None  # which of those calls a tool message answers
     files: dict[Path, str] = {}  # fingerprints of the files this message showed the model
+    plan: list[PlanStep] | None = None  # the plan, if this message is the result of changing it
 
     def for_provider(self) -> dict:
         """The message the way the model provider wants it."""
@@ -71,6 +84,7 @@ class ToolResult(BaseModel):
 
     text: str
     ok: bool = True
+    plan: list[PlanStep] | None = None  # None when the plan stays as it is
 
 
 class Tool(BaseModel):
@@ -81,6 +95,7 @@ class Tool(BaseModel):
     arguments: type[BaseModel]  # the class that describes and checks the arguments
     run: Callable[[BaseModel], ToolResult]
     preview: Callable[[BaseModel], str] | None = None  # shows what would happen, before the user decides
+    asks: bool = True  # False only for a tool that touches nothing on the computer
 
     def definition(self) -> dict:
         """The tool described the way the model provider wants it."""
@@ -151,6 +166,12 @@ class EditFileArguments(BaseModel):
     old_text: str = Field(min_length=1, description="The exact text to replace, without line numbers")
     new_text: str = Field(description="The text to put in its place")
     replace_all: bool = Field(default=False, description="Change every place where old_text occurs")
+
+
+class PlanArguments(BaseModel):
+    """What the model has to send when it uses the update_plan tool."""
+
+    steps: list[PlanStep] = Field(max_length=20, description="The whole plan, in order")
 
 
 class FileChange(BaseModel):

@@ -36,7 +36,7 @@ class Toolbox:
             # Working out the preview finds most problems, so the user is not
             # asked about something that can't work.
             preview = tool.preview(arguments) if tool.preview else describe(arguments)
-            if not confirm(tool, preview):
+            if tool.asks and not confirm(tool, preview):
                 return failed("The user said no, so it did not run.")
             return tool.run(arguments)
         except ToolError as error:

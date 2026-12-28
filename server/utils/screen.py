@@ -54,7 +54,13 @@ class Screen:
         self.console.print(Markdown(text))
 
     def result(self, result: ToolResult) -> None:
-        """The beginning of what a tool returned."""
+        """The beginning of what a tool returned, or the plan if it changed."""
+        if result.plan:
+            styles = {"open": "", "doing": "bold yellow", "done": "green"}
+            self.console.print()
+            for step in result.plan:
+                self.console.print(Text(step.line(), style=styles[step.status]))
+            return
         style = "dim" if result.ok else "red"
         self.console.print(Text(first_lines(result.text, SHOWN_LINES), style=style))
 

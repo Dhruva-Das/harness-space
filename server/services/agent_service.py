@@ -3,6 +3,7 @@ from models.pydantic_models import Message, Usage
 from services.history_service import History
 from services.live_service import live_message
 from services.model_service import ask_model
+from services.plan_service import current_plan
 from services.seen_service import seen_files
 from services.toolbox import Toolbox
 from utils.screen import Screen
@@ -19,8 +20,9 @@ def run_agent(history: History, toolbox: Toolbox, screen: Screen) -> Usage:
     """
     spent = Usage()
     for _ in range(settings.MAX_ROUNDS):
+        live = live_message(current_plan(history.messages))
         with screen.thinking():
-            reply = ask_model([*history.messages, live_message()], tools=toolbox.definitions())
+            reply = ask_model([*history.messages, live], tools=toolbox.definitions())
         spent += reply.usage
         history.count(reply.usage)
         history.add(Message(role="assistant", content=reply.text, tool_calls=reply.tool_calls))
@@ -34,7 +36,7 @@ def run_agent(history: History, toolbox: Toolbox, screen: Screen) -> Usage:
             text = hide_key(shorten_middle(result.text, settings.MAX_RESULT_LENGTH))
             screen.result(result.model_copy(update={"text": text}))
             files = seen_files.take_new()
-            history.add(Message(role="tool", content=text, tool_call_id=call.id, files=files))
+            history.add(Message(role="tool", content=text, tool_call_id=call.id, files=files, plan=result.plan))
 
     screen.note(f"Stopped after {settings.MAX_ROUNDS} rounds; the job may not be finished.")
     return spent
