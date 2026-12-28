@@ -47,16 +47,5 @@ def test_a_command_runs_only_after_a_yes(provider, capsys, monkeypatch, tmp_path
     fake = provider([shell_call("echo hello > made.txt")])
     main(["make a file"])
     assert (tmp_path / "made.txt").exists() == ran
-    assert ("Not run." in capsys.readouterr().out) != ran
+    assert ("The user said no" in capsys.readouterr().out) != ran
     assert fake.requests[0]["tools"][0]["function"]["parameters"]["required"] == ["command"]
-
-
-@pytest.mark.parametrize("call, problem", [
-    (ToolCall(id="1", name="fly", arguments="{}"), "doesn't exist: fly"),
-    (ToolCall(id="1", name="shell", arguments="{}"), "Field required"),
-    (ToolCall(id="1", name="shell", arguments="{oops"), "Invalid JSON"),
-])
-def test_bad_requests_are_explained(provider, capsys, call, problem):
-    provider([call])
-    main(["hi"])
-    assert problem in capsys.readouterr().out

@@ -2,21 +2,10 @@ import os
 import subprocess
 
 from config import settings
-from models.pydantic_models import CommandResult, ShellArguments
+from models.pydantic_models import CommandResult, ShellArguments, Tool, ToolResult
 from utils.process_utils import WINDOWS, ProcessGroup
 
 SHELL_NAME = "PowerShell" if WINDOWS else "sh"
-
-# What the model is told about the tool. Pydantic writes the description of the
-# arguments, so it always matches the class that checks them later.
-SHELL_TOOL = {
-    "type": "function",
-    "function": {
-        "name": "shell",
-        "description": f"Run a {SHELL_NAME} command on the user's computer.",
-        "parameters": ShellArguments.model_json_schema(),
-    },
-}
 
 
 def shell_line(command: str) -> list[str]:
@@ -52,3 +41,22 @@ def run_command(command: str) -> CommandResult:
         return CommandResult(output=output, exit_code=None)
     finally:
         group.close()
+
+
+def use_shell(arguments: ShellArguments) -> ToolResult:
+    """The shell tool: run the command and describe what happened."""
+    result = run_command(arguments.command)
+    text = result.output.rstrip() or "(no output)"
+    if result.exit_code is None:
+        text += f"\n[stopped after {settings.COMMAND_TIMEOUT:g} seconds]"
+    elif result.exit_code != 0:
+        text += f"\n[failed with exit code {result.exit_code}]"
+    return ToolResult(text=text, ok=result.exit_code == 0)
+
+
+shell_tool = Tool(
+    name="shell",
+    description=f"Run a {SHELL_NAME} command on the user's computer.",
+    arguments=ShellArguments,
+    run=use_shell,
+)
