@@ -17,7 +17,7 @@ def load_custom_settings(trust: bool = False) -> tuple[CustomSettings, str | Non
     Your own rules and tools, from your home folder and from the project.
 
     The file of a project comes with whatever you download, and it can allow
-    commands. So it counts only if you trust the project, which only you can
+    commands and start programs. So it counts only if you trust the project, which only you can
     say: with --trust, or in the file in your home folder.
 
     Returns the settings, and a note when a file was left out.
@@ -29,7 +29,7 @@ def load_custom_settings(trust: bool = False) -> tuple[CustomSettings, str | Non
     if trust or Path.cwd().resolve() in [folder.expanduser().resolve() for folder in custom.trusted_projects]:
         return merge(custom, read_file(project)), None
     return custom, (
-        f"Ignored {project}, because it can allow commands. Read it, and if you trust it, "
+        f"Ignored {project}, because it can allow commands and start programs. Read it, and if you trust it, "
         f"use --trust or add this folder to trusted_projects in {home}."
     )
 
@@ -53,6 +53,7 @@ def merge(yours: CustomSettings, project: CustomSettings) -> CustomSettings:
         instructions="\n\n".join(text for text in (yours.instructions, project.instructions) if text),
         commands=commands,
         tools=[*yours.tools, *project.tools],
+        servers={**project.servers, **yours.servers},
         trusted_projects=yours.trusted_projects,
     )
 

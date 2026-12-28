@@ -12,5 +12,8 @@ pydantic-settings==2.16.4
 # Skill files
 pyyaml==6.0.5
 
+# MCP servers
+mcp==2.4.1
+
 # Development
 pytest==9.2.0

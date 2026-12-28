@@ -1,5 +1,6 @@
 import argparse
 import sys
+from contextlib import nullcontext
 
 from config import settings
 from services.chat_service import Chat
@@ -10,6 +11,7 @@ from services.model_service import ModelError
 from services.plan_service import update_plan_tool
 from services.report_service import run_for_program
 from services.search_service import find_files_tool, search_tool
+from services.server_service import Servers
 from services.shell_service import shell_tool_with
 from services.skill_service import find_skills, open_skill_tool
 from services.toolbox import Toolbox
@@ -47,9 +49,18 @@ def main(arguments: list[str] | None = None) -> None:
     if search.skills:
         tools.append(open_skill_tool)
 
-    check_names(tools)
+    with screen.thinking("connecting") if custom.servers else nullcontext():
+        servers = Servers(custom.servers)
+    with servers:
+        for problem in servers.problems:
+            screen.note(problem)
+        tools += servers.tools
+        check_names(tools)
+        start(Chat(Toolbox(tools), screen, custom.instructions), screen, options)
 
-    chat = Chat(Toolbox(tools), screen, custom.instructions)
+
+def start(chat: Chat, screen: Screen, options: argparse.Namespace) -> None:
+    """Open the chat, do one task, or do one task and print a report."""
     if options.resume:
         chat.open_last()
     if not options.prompt:

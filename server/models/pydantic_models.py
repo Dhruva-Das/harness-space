@@ -1,9 +1,9 @@
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 Permission = Literal["allow", "ask", "block"]  # what may happen with a tool call
@@ -106,6 +106,7 @@ class Tool(BaseModel):
     name: str
     description: str
     arguments: type[BaseModel]  # the class that describes and checks the arguments
+    parameters: dict | None = None  # a description from elsewhere, for tools that check their arguments themselves
     run: Callable[[BaseModel], ToolResult]
     preview: Callable[[BaseModel], str] | None = None  # shows what would happen, before the user decides
     permission: Callable[[BaseModel], Permission] = lambda arguments: "ask"  # looks at each call
@@ -117,7 +118,7 @@ class Tool(BaseModel):
             "function": {
                 "name": self.name,
                 "description": self.description,
-                "parameters": self.arguments.model_json_schema(),
+                "parameters": self.parameters or self.arguments.model_json_schema(),
             },
         }
 
@@ -301,6 +302,31 @@ class CustomTool(BaseModel):
         return arguments
 
 
+class AnyArguments(BaseModel):
+    """Arguments that someone else checks: the server that has the tool."""
+
+    model_config = ConfigDict(extra="allow")
+
+
+class Server(BaseModel):
+    """An MCP server from a settings file: a program to start, or a web address."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    command: str | None = None
+    args: list[str] = []
+    env: dict[str, str] = {}
+    url: str | None = None
+    headers: dict[str, str] = {}
+    allow: list[str] = []  # its tools that need no question
+
+    @model_validator(mode="after")
+    def one_of_both(self) -> "Server":
+        if bool(self.command) == bool(self.url):
+            raise ValueError("a server needs either a command or a url")
+        return self
+
+
 class CustomSettings(BaseModel):
     """Everything in a .hspace/settings.json file."""
 
@@ -309,4 +335,5 @@ class CustomSettings(BaseModel):
     instructions: str = ""  # added to the system prompt
     commands: dict[str, Permission] = {}  # the start of a command, and whether it may run
     tools: list[CustomTool] = []
+    servers: dict[Annotated[str, Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_-]{0,19}$")], Server] = {}
     trusted_projects: list[Path] = []  # only counts in the file in your home folder

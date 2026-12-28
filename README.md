@@ -105,9 +105,25 @@ Put them in `.hspace/settings.json` in your home folder. All parts are optional.
 
 - **`instructions`** are added to what the model is told.
 - **`commands`** decides about commands that start with these words: `allow`, `ask` or `block`. The strictest rule that fits wins. An allowed command still asks when something the harness can't judge is on the same line, such as `>`, `$` or a second command.
+- **`servers`** are explained below.
 - **`tools`** are commands of yours. The arguments arrive as JSON on standard input, and what the command prints is the result. A type is `string`, `integer`, `number` or `boolean`, and `"required": false` makes an argument optional. Each call needs your yes, unless the tool has `"permission": "allow"`.
 
-A project can have its own `.hspace/settings.json`. It is ignored until you trust the project, because it comes with whatever you download and can allow commands. Read it first. Then use `--trust` for one run, or add the folder to `"trusted_projects": ["C:/code/shop"]` in the file in your home folder.
+A project can have its own `.hspace/settings.json`. It is ignored until you trust the project, because it comes with whatever you download and can allow commands and start programs. Read it first. Then use `--trust` for one run, or add the folder to `"trusted_projects": ["C:/code/shop"]` in the file in your home folder.
+
+### MCP servers
+
+Many programs offer tools through the [Model Context Protocol](https://modelcontextprotocol.io). Add them to the same file:
+
+```json
+{
+  "servers": {
+    "files": {"command": "npx", "args": ["-y", "some-mcp-server"], "env": {"TOKEN": "$MY_TOKEN"}},
+    "issues": {"url": "https://example.com/mcp", "headers": {"Authorization": "Bearer $MY_TOKEN"}, "allow": ["search"]}
+  }
+}
+```
+
+A name starts with a letter. The tools are called `files__read` and so on. Each call needs your yes, except for the tools in `allow`. `$MY_TOKEN` is filled in from your environment. A server that can't be reached is skipped, and what it prints is in `.hspace/logs` in your home folder. Servers run outside the sandbox and with your rights, so add only those you trust. Signing in through a browser isn't supported.
 
 ## Settings
 
@@ -143,6 +159,7 @@ Everything turns around one loop in `agent_service.py`: ask the model, run the t
 | `plan_service.py` | the plan for bigger jobs, repeated so it doesn't get lost |
 | `skill_service.py` | instructions that are opened when they are needed |
 | `custom_service.py` | your own rules and tools from the settings files |
+| `server_service.py` | tools from MCP servers |
 | `report_service.py` | the report for `--json` |
 | `explore_service.py` | a second agent that looks things up and returns a report |
 | `compact_service.py` | turns the older part of a long chat into a summary |
