@@ -31,6 +31,9 @@ class Settings(BaseSettings):
 
     # Agent configuration
     MAX_ROUNDS: int = Field(default=30, ge=1, description="Model requests for one task")
+    MAX_CONTEXT: int = Field(
+        default=100_000, ge=1000, description="Tokens in a request before older messages become a summary"
+    )
     MAX_RESULT_LENGTH: int = Field(
         default=20_000, ge=1000, description="Characters of one tool result the model gets"
     )

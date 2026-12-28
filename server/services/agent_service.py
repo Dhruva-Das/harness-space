@@ -1,8 +1,9 @@
 from config import settings
 from models.pydantic_models import Message, Usage
+from services.compact_service import compact
 from services.history_service import History
 from services.live_service import live_message
-from services.model_service import ask_model
+from services.model_service import ModelError, ask_model
 from services.plan_service import current_plan
 from services.seen_service import seen_files
 from services.toolbox import Toolbox
@@ -20,6 +21,8 @@ def run_agent(history: History, toolbox: Toolbox, screen: Screen) -> Usage:
     """
     spent = Usage()
     for _ in range(settings.MAX_ROUNDS):
+        if history.size > settings.MAX_CONTEXT:
+            spent += make_room(history, screen)
         live = live_message(current_plan(history.messages))
         with screen.thinking():
             reply = ask_model([*history.messages, live], tools=toolbox.definitions())
@@ -39,6 +42,22 @@ def run_agent(history: History, toolbox: Toolbox, screen: Screen) -> Usage:
             history.add(Message(role="tool", content=text, tool_call_id=call.id, files=files, plan=result.plan))
 
     screen.note(f"Stopped after {settings.MAX_ROUNDS} rounds; the job may not be finished.")
+    return spent
+
+
+def make_room(history: History, screen: Screen) -> Usage:
+    """Summarize the older messages. If that fails, going on with a long chat is better than stopping."""
+    before = len(history.messages)
+    try:
+        with screen.thinking("summarizing"):
+            spent = compact(history)
+    except ModelError as error:
+        screen.note(f"The chat could not be summarized, so it stays as it is. {error}")
+        return Usage()
+    if spent is None:
+        screen.note("There is nothing to summarize yet.")
+        return Usage()
+    screen.note(f"The older part of this chat is a summary now: {before} messages became {len(history.messages)}.")
     return spent
 
 

@@ -21,6 +21,7 @@ class History:
         self.messages = messages  # the instructions come first and are never saved
         self.file = file  # None keeps the conversation in memory only
         self.spent = Usage()
+        self.size = 0  # tokens in the last request; 0 when we can't know yet
 
     def add(self, message: Message) -> None:
         """Something was said."""
@@ -30,12 +31,20 @@ class History:
     def count(self, usage: Usage) -> None:
         """Tokens were used. They stay used, also after a rewind."""
         self.spent += usage
+        self.size = usage.prompt_tokens
         self.write(ChatEntry(usage=usage))
 
     def rewind(self, keep: int) -> None:
         """Go back to when there were only this many messages."""
         del self.messages[keep:]
+        self.size = 0
         self.write(ChatEntry(keep=keep))
+
+    def summarize(self, cut: int, summary: Message) -> None:
+        """Put a summary in place of everything between the instructions and `cut`."""
+        self.messages[1:cut] = [summary]
+        self.size = 0
+        self.write(ChatEntry(message=summary, replaced=cut))
 
     def write(self, entry: ChatEntry) -> None:
         """Add one line to the file. The file is made for the first one, so empty chats leave none."""
@@ -78,12 +87,17 @@ def load_history(file: Path, instructions: Message) -> History:
             entry = ChatEntry.model_validate_json(line)
         except ValidationError:
             continue  # a damaged line costs that line, not the chat
-        if entry.message:
+        if entry.replaced is not None and entry.message:
+            history.messages[1 : entry.replaced] = [entry.message]
+            history.size = 0
+        elif entry.message:
             history.messages.append(entry.message)
-        if entry.usage:
+        elif entry.usage:
             history.spent += entry.usage
-        if entry.keep is not None:
+            history.size = entry.usage.prompt_tokens
+        elif entry.keep is not None:
             del history.messages[entry.keep :]
+            history.size = 0
     return history
 
 

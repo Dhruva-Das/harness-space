@@ -93,6 +93,6 @@ class Screen:
             used += f"; this chat {total.prompt_tokens} in, {total.completion_tokens} out"
         self.console.print(Text(f"[{used}]", style="dim"))
 
-    def thinking(self) -> AbstractContextManager:
+    def thinking(self, what: str = "thinking") -> AbstractContextManager:
         """An animation for while the model works."""
-        return self.console.status("thinking")
+        return self.console.status(what)

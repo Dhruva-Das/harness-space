@@ -24,14 +24,16 @@ class FakeProvider:
         """An answer is a text, one or more tool calls, or a number to fail with that HTTP status."""
         self.answers = list(answers)
         self.requests: list[dict] = []  # everything that was sent, for tests to look at
+        self.sizes: list[int] = []  # prompt tokens to report for each request; 100 when empty
         self.live: list[str] = []  # the <live> block of each request, kept apart
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:
-                size = int(self.headers["Content-Length"])
-                request = json.loads(self.rfile.read(size))
-                fake.live.append(request["messages"].pop()["content"])
+                request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                size = fake.sizes.pop(0) if fake.sizes else 100
+                if request["messages"][-1]["content"].startswith("<live>"):
+                    fake.live.append(request["messages"].pop()["content"])
                 fake.requests.append(request)
                 answer = fake.answers.pop(0)
                 if isinstance(answer, int):
@@ -51,7 +53,7 @@ class FakeProvider:
                                 "message": as_message(answer),
                             }
                         ],
-                        "usage": {"prompt_tokens": 100, "completion_tokens": 10, "total_tokens": 110},
+                        "usage": {"prompt_tokens": size, "completion_tokens": 10, "total_tokens": size + 10},
                     },
                 )
 

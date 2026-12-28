@@ -1,4 +1,4 @@
-from openai import APIError, APIStatusError, OpenAI
+from openai import APIError, APIStatusError, OpenAI, omit
 
 from config import settings
 from models.pydantic_models import Message, Reply, ToolCall, Usage
@@ -38,7 +38,7 @@ def ask_model(messages: list[Message], tools: list[dict]) -> Reply:
         response = client.chat.completions.create(
             model=settings.MODEL_NAME,
             messages=[message.for_provider() for message in messages],
-            tools=tools,
+            tools=tools or omit,
         )
     except APIError as error:
         raise ModelError(explain(error)) from error

@@ -52,6 +52,7 @@ class Message(BaseModel):
     tool_call_id: str | None = None  # which of those calls a tool message answers
     files: dict[Path, str] = {}  # fingerprints of the files this message showed the model
     plan: list[PlanStep] | None = None  # the plan, if this message is the result of changing it
+    summary: bool = False  # whether it stands for messages that were removed
 
     def for_provider(self) -> dict:
         """The message the way the model provider wants it."""
@@ -204,11 +205,12 @@ class ChatHeader(BaseModel):
 
 
 class ChatEntry(BaseModel):
-    """Every other line of a saved chat: one thing that happened. One of these is set."""
+    """Every other line of a saved chat: one thing that happened."""
 
     message: Message | None = None
     usage: Usage | None = None
     keep: int | None = None  # a rewind: only this many messages were kept
+    replaced: int | None = None  # the message is a summary of everything before this place
 
 
 class SavedChat(BaseModel):

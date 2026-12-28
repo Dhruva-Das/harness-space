@@ -2,7 +2,7 @@ from pathlib import Path
 
 from config import settings
 from models.pydantic_models import Message
-from services.agent_service import run_agent
+from services.agent_service import make_room, run_agent
 from services.history_service import History, load_history, new_chat_file, saved_chats
 from services.model_service import ModelError
 from services.sandbox_service import has_sandbox, sandbox_note
@@ -17,6 +17,7 @@ COMMANDS = {
     "/new": "start a new chat",
     "/chats": "open an earlier chat from this folder",
     "/rewind": "go back to before one of your messages",
+    "/compact": "replace the older messages with a summary",
     "/help": "show this list",
     "/exit": "leave (ctrl-c works too)",
 }
@@ -67,7 +68,7 @@ class Chat:
     def rewind(self) -> None:
         """Let the user choose a message, and forget it and everything after it."""
         messages = self.history.messages
-        places = [place for place, message in enumerate(messages) if message.role == "user"]
+        places = [place for place, message in enumerate(messages) if message.role == "user" and not message.summary]
         number = self.screen.choose([one_line(messages[place].content, 70) for place in places])
         if number is not None:
             self.history.rewind(places[number])
@@ -100,6 +101,8 @@ class Chat:
                 self.pick_chat()
             elif text == "/rewind":
                 self.rewind()
+            elif text == "/compact":
+                make_room(self.history, self.screen)
             elif text.startswith("/"):
                 self.show_help()
             elif text:

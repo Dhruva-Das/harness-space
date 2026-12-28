@@ -27,7 +27,7 @@ To use it in any other folder, add `bin` to your PATH (Windows) or make an alias
 alias hspace='~/harness-space/.venv/bin/python ~/harness-space/server/app.py'
 ```
 
-In a chat, `/new` starts over, `/chats` opens an earlier chat, `/rewind` goes back to before one of your messages and `/help` lists the commands. Ctrl-J starts a new line and the up arrow brings back earlier messages. Chats are saved in `.hspace/chats` in your home folder. 
+In a chat, `/new` starts over, `/chats` opens an earlier chat, `/rewind` goes back to before one of your messages and `/help` lists the commands. Ctrl-J starts a new line and the up arrow brings back earlier messages. When a chat gets long, the older messages are replaced by a summary; `/compact` does it right away. Chats are saved in `.hspace/chats` in your home folder. 
 Reading files in the project and commands that only list things run without a question. Everything else needs your yes, and a few dangerous commands never run. Answer `a` to allow the same command, or changes to the same file, until you close the program. This is not a wall: read a command before you allow it.
 
 If you have [Codex](https://github.com/openai/codex), commands also run in its open source sandbox. They can write only in the project and in the folder for temporary files, and they have no internet. It works with the Codex CLI and with the copy inside the ChatGPT app or VS Code extension, and it needs no account. On Linux, install `bubblewrap` too. The first lines of a chat say whether it is on. `SANDBOX=false` in `.env` turns it off, for example to install packages.
