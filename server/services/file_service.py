@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from models.pydantic_models import ReadFileArguments, Tool, ToolResult
+from services.seen_service import seen_files
 
 LONGEST_LINE = 2000  # characters; minified files can put everything on one line
 
@@ -24,6 +25,7 @@ def read_file(arguments: ReadFileArguments) -> ToolResult:
         return ToolResult(text=f"{path} is not a text file.", ok=False)
     lines = content.decode("utf-8", errors="replace").splitlines()
     if not lines:
+        seen_files.remember(path, content)
         return ToolResult(text="(the file is empty)")
 
     first = arguments.start_line
@@ -31,6 +33,7 @@ def read_file(arguments: ReadFileArguments) -> ToolResult:
         return ToolResult(text=f"The file has only {len(lines)} lines.", ok=False)
     page = lines[first - 1 : first - 1 + arguments.line_count]
     last = first + len(page) - 1
+    seen_files.remember(path, content)
 
     text = "\n".join(f"{number:>5}  {shorten(line)}" for number, line in enumerate(page, first))
     if last < len(lines):

@@ -166,3 +166,4 @@ class LiveFacts(BaseModel):
     time: datetime
     branch: str | None = None  # None outside a git project
     changed_files: int = 0
+    outdated: list[Path] = []  # files the model has an old copy of

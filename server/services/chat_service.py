@@ -4,6 +4,7 @@ from config import settings
 from models.pydantic_models import Message, Usage
 from services.agent_service import run_agent
 from services.model_service import ModelError
+from services.seen_service import seen_files
 from services.shell_service import SHELL_NAME
 from services.skill_service import find_skills, skill_list
 from services.toolbox import Toolbox
@@ -27,6 +28,7 @@ class Chat:
         """Forget everything except the instructions."""
         self.messages = [Message(role="system", content=system_prompt())]
         self.spent = Usage()
+        seen_files.forget_all()
 
     def send(self, text: str) -> None:
         """Give the agent a message and let it work until it is done."""

@@ -3,6 +3,7 @@ from pathlib import Path
 
 from models.pydantic_models import EditFileArguments, FileChange, Tool, ToolResult, WriteFileArguments
 from services.file_service import holds_secrets
+from services.seen_service import seen_files
 from utils.errors import ToolError
 
 
@@ -10,6 +11,9 @@ def plan_write(arguments: WriteFileArguments) -> FileChange:
     """What write_file would do. Nothing is saved yet."""
     path = checked_path(arguments.path)
     before = current_text(path) if path.exists() else None
+    if before is not None and not seen_files.is_current(path):
+        reason = "has changed since you read it" if seen_files.is_known(path) else "already exists"
+        raise ToolError(f"{path} {reason}. Read it first, so that nothing in it gets lost.")
     return FileChange(path=path, before=before, after=plain_newlines(arguments.content))
 
 
@@ -82,13 +86,17 @@ def write_file(arguments: WriteFileArguments) -> ToolResult:
     """The write_file tool."""
     change = plan_write(arguments)
     save(change)
+    seen_files.remember(change.path, change.path.read_bytes())
     return ToolResult(text=f"{'Created' if change.before is None else 'Replaced'} {change.path}")
 
 
 def edit_file(arguments: EditFileArguments) -> ToolResult:
     """The edit_file tool."""
     change = plan_edit(arguments)
+    was_current = seen_files.is_current(change.path)
     save(change)
+    if was_current:  # otherwise there are changes in it that the model still has to read
+        seen_files.remember(change.path, change.path.read_bytes())
     return ToolResult(text=f"Changed {change.path}")
 
 

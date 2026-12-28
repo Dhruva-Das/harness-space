@@ -14,6 +14,7 @@ os.environ["MODEL_NAME"] = "test-model"
 
 from config import settings  # noqa: E402
 from fake_provider import FakeProvider  # noqa: E402
+from services.seen_service import seen_files  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -22,6 +23,12 @@ def empty_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.Mon
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setattr(Path, "home", lambda: home)
     return home
+
+
+@pytest.fixture(autouse=True)
+def nothing_seen() -> None:
+    """Every test starts with a model that has not read any file."""
+    seen_files.forget_all()
 
 
 @pytest.fixture

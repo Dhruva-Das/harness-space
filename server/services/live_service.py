@@ -3,6 +3,9 @@ import subprocess
 from datetime import datetime
 
 from models.pydantic_models import LiveFacts, Message
+from services.seen_service import seen_files
+
+SHOWN_FILES = 10  # after a big change, such as another branch, the list could be very long
 
 
 def live_message() -> Message:
@@ -17,12 +20,17 @@ def live_message() -> Message:
     lines = [f"Time: {facts.time:%A %d %B %Y, %H:%M}"]
     if facts.branch:
         lines.append(f"Git branch: {facts.branch}, with {facts.changed_files} changed files")
+    if facts.outdated:
+        lines.append("Different from when you last read or wrote them:")
+        lines += [f"- {path}" for path in facts.outdated[:SHOWN_FILES]]
+        if len(facts.outdated) > SHOWN_FILES:
+            lines.append(f"- and {len(facts.outdated) - SHOWN_FILES} more")
     return Message(role="user", content="<live>\n" + "\n".join(lines) + "\n</live>")
 
 
 def current_facts() -> LiveFacts:
-    """Look at the clock and at git."""
-    facts = LiveFacts(time=datetime.now())
+    """Look at the clock, at the files the model knows and at git."""
+    facts = LiveFacts(time=datetime.now(), outdated=seen_files.outdated())
     try:
         status = subprocess.run(
             ["git", "status", "--porcelain=v2", "--branch"],
