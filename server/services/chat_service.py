@@ -1,19 +1,25 @@
 from pathlib import Path
 
 from config import settings
-from models.pydantic_models import Message, Usage
+from models.pydantic_models import Message
 from services.agent_service import run_agent
+from services.history_service import History, load_history, new_chat_file, saved_chats
 from services.model_service import ModelError
 from services.seen_service import seen_files
 from services.shell_service import SHELL_NAME
 from services.skill_service import find_skills, skill_list
 from services.toolbox import Toolbox
 from utils.screen import Screen
+from utils.text_utils import one_line
 
 HELP = """\
-/new    forget this chat and start a new one
-/help   show this list
-/exit   leave (ctrl-c works too)"""
+/new      start a new chat
+/chats    open an earlier chat from this folder
+/rewind   go back to before one of your messages
+/help     show this list
+/exit     leave (ctrl-c works too)"""
+
+LISTED_CHATS = 20
 
 
 class Chat:
@@ -25,20 +31,53 @@ class Chat:
         self.start_over()
 
     def start_over(self) -> None:
-        """Forget everything except the instructions."""
-        self.messages = [Message(role="system", content=system_prompt())]
-        self.spent = Usage()
+        """Begin an empty chat. The old one stays saved."""
+        self.history = History([system_message()], new_chat_file())
         seen_files.forget_all()
+
+    def open(self, file: Path) -> None:
+        """Go on with a saved chat."""
+        self.history = load_history(file, system_message())
+        answer_open_calls(self.history)
+        seen_files.restore(self.history.messages)
+        said = [message for message in self.history.messages if message.role != "tool" and message.content]
+        self.screen.note(f"Going on with a chat that used {self.history.spent.prompt_tokens} input tokens so far.")
+        if said[-1].role == "assistant":
+            self.screen.reply(said[-1].content)
+
+    def open_last(self) -> None:
+        """Go on with the chat that was used last in this folder."""
+        chats = saved_chats()
+        if chats:
+            self.open(chats[0].file)
+        else:
+            self.screen.note("There is no saved chat for this folder yet, so this is a new one.")
+
+    def pick_chat(self) -> None:
+        """Let the user choose one of the saved chats."""
+        chats = saved_chats()[:LISTED_CHATS]
+        number = self.screen.choose([f"{chat.last_used:%d %b %H:%M}  {chat.title}" for chat in chats])
+        if number is not None:
+            self.open(chats[number].file)
+
+    def rewind(self) -> None:
+        """Let the user choose a message, and forget it and everything after it."""
+        messages = self.history.messages
+        places = [place for place, message in enumerate(messages) if message.role == "user"]
+        number = self.screen.choose([one_line(messages[place].content, 70) for place in places])
+        if number is not None:
+            self.history.rewind(places[number])
+            seen_files.restore(self.history.messages)
+            self.screen.note("The chat is back to before that message. Files on your disk did not change.")
 
     def send(self, text: str) -> None:
         """Give the agent a message and let it work until it is done."""
-        self.messages.append(Message(role="user", content=text))
+        self.history.add(Message(role="user", content=text))
         try:
-            turn = run_agent(self.messages, self.toolbox, self.screen)
+            turn = run_agent(self.history, self.toolbox, self.screen)
         finally:
-            answer_open_calls(self.messages)
-        self.spent += turn
-        self.screen.tokens(turn, self.spent)
+            answer_open_calls(self.history)
+        self.screen.tokens(turn, self.history.spent)
 
     def run(self) -> None:
         """Talk with the user until they leave."""
@@ -53,6 +92,10 @@ class Chat:
             elif text == "/new":
                 self.start_over()
                 self.screen.note("New chat.")
+            elif text == "/chats":
+                self.pick_chat()
+            elif text == "/rewind":
+                self.rewind()
             elif text.startswith("/"):
                 self.screen.note(HELP)
             elif text:
@@ -63,29 +106,29 @@ class Chat:
         """Send a message. A problem ends this turn, but not the chat."""
         try:
             self.send(text)
-        except ModelError as error:
+        except (ModelError, OSError) as error:  # OSError: the chat could not be saved
             self.screen.note(str(error))
         except KeyboardInterrupt:
             self.screen.note("\nStopped. You can go on with another message.")
 
 
-def system_prompt() -> str:
+def system_message() -> Message:
     """The instructions for the model, with the facts about this computer filled in."""
     template = settings.PROMPT_PATH.read_text(encoding="utf-8")
     facts = template.format(folder=Path.cwd(), shell=SHELL_NAME)
-    return facts + skill_list(find_skills().skills)
+    return Message(role="system", content=facts + skill_list(find_skills().skills))
 
 
-def answer_open_calls(messages: list[Message]) -> None:
+def answer_open_calls(history: History) -> None:
     """
     Give every tool call a result, also when the turn was cut short.
 
     A provider refuses a conversation in which a call was never answered, so
     without this one ctrl-c would make the rest of the chat unusable.
     """
-    answered = {message.tool_call_id for message in messages}
-    for message in list(messages):
+    answered = {message.tool_call_id for message in history.messages}
+    for message in list(history.messages):
         for call in message.tool_calls:
             if call.id not in answered:
                 text = "This was interrupted, so there is no result."
-                messages.append(Message(role="tool", content=text, tool_call_id=call.id))
+                history.add(Message(role="tool", content=text, tool_call_id=call.id))

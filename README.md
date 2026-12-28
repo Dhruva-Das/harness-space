@@ -17,9 +17,10 @@ Put your Gemini key and the model you want in `.env`.
 ```bash
 uv run server/app.py                 # open a chat
 uv run server/app.py "say hello"     # do one task and stop
+uv run server/app.py --resume        # go on with the last chat in this folder
 ```
 
-In a chat, `/new` starts over and `/help` lists the commands. Nothing runs on your computer before you say yes to it.
+In a chat, `/new` starts over, `/chats` opens an earlier chat, `/rewind` goes back to before one of your messages and `/help` lists the commands. Chats are saved in `.hspace/chats` in your home folder. Nothing runs on your computer before you say yes to it.
 
 ## Skills
 

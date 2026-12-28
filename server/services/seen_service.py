@@ -1,6 +1,8 @@
 import hashlib
 from pathlib import Path
 
+from models.pydantic_models import Message
+
 
 class SeenFiles:
     """
@@ -13,14 +15,27 @@ class SeenFiles:
 
     def __init__(self) -> None:
         self.fingerprints: dict[Path, str] = {}
+        self.new: dict[Path, str] = {}  # not yet written down in a message
 
     def remember(self, path: Path, content: bytes) -> None:
         """The model knows this file now."""
-        self.fingerprints[path] = fingerprint(content)
+        self.fingerprints[path] = self.new[path] = fingerprint(content)
+
+    def take_new(self) -> dict[Path, str]:
+        """What was learned since the last time, to keep with the message that showed it."""
+        new, self.new = self.new, {}
+        return new
+
+    def restore(self, messages: list[Message]) -> None:
+        """Know exactly the files that these messages showed, after a chat was opened or rewound."""
+        self.forget_all()
+        for message in messages:
+            self.fingerprints.update(message.files)
 
     def forget_all(self) -> None:
         """A new chat starts, so the model knows nothing."""
         self.fingerprints.clear()
+        self.new.clear()
 
     def is_known(self, path: Path) -> bool:
         """Whether the model has seen this file, even if it has changed since."""

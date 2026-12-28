@@ -12,3 +12,9 @@ def first_lines(text: str, count: int) -> str:
     if len(lines) <= count:
         return text
     return "\n".join([*lines[:count], f"... {len(lines) - count} more lines"])
+
+
+def one_line(text: str, limit: int) -> str:
+    """The beginning of a text on a single line, for use in a list."""
+    line = " ".join(text.split())
+    return line if len(line) <= limit else line[: limit - 3] + "..."

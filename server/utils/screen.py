@@ -31,6 +31,23 @@ class Screen:
         self.console.print("[yellow]allow it? y/N >[/] ", end="")
         return input().strip().lower() in ("y", "yes")
 
+    def choose(self, options: list[str]) -> int | None:
+        """Let the user pick from a list. None when there is nothing to pick or they don't want to."""
+        if not options:
+            self.note("There is nothing to choose from yet.")
+            return None
+        for number, option in enumerate(options, 1):
+            self.console.print(Text(f"{number:>3}  {option}"))
+        self.console.print("[yellow]number, or enter to cancel >[/] ", end="")
+        try:
+            answer = input().strip()
+        except (EOFError, KeyboardInterrupt):
+            return None
+        if answer.isdecimal() and 1 <= int(answer) <= len(options):
+            return int(answer) - 1
+        self.note("Nothing changed.")
+        return None
+
     def reply(self, text: str) -> None:
         """What the model says. Models write Markdown, so it is drawn as Markdown."""
         self.console.print()

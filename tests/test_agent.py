@@ -7,6 +7,7 @@ from rich.console import Console
 from config import settings
 from models.pydantic_models import Message, Tool, ToolCall, ToolResult
 from services.agent_service import run_agent
+from services.history_service import History
 from services.toolbox import Toolbox
 from utils.screen import Screen
 from utils.text_utils import first_lines, shorten_middle
@@ -36,7 +37,7 @@ def always_yes(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def start(messages: list[Message], shown: io.StringIO | None = None):
     screen = Screen(Console(file=shown or io.StringIO(), width=80))
-    return run_agent(messages, Toolbox([say]), screen)
+    return run_agent(History(messages), Toolbox([say]), screen)
 
 
 def test_results_go_back_until_the_model_is_done(provider):

@@ -33,6 +33,7 @@ class Message(BaseModel):
     content: str
     tool_calls: list[ToolCall] = []  # what the assistant asked for
     tool_call_id: str | None = None  # which of those calls a tool message answers
+    files: dict[Path, str] = {}  # fingerprints of the files this message showed the model
 
     def for_provider(self) -> dict:
         """The message the way the model provider wants it."""
@@ -167,3 +168,27 @@ class LiveFacts(BaseModel):
     branch: str | None = None  # None outside a git project
     changed_files: int = 0
     outdated: list[Path] = []  # files the model has an old copy of
+
+
+class ChatHeader(BaseModel):
+    """The first line of a saved chat."""
+
+    folder: Path  # where it was held; only listed there
+    started: datetime
+
+
+class ChatEntry(BaseModel):
+    """Every other line of a saved chat: one thing that happened. One of these is set."""
+
+    message: Message | None = None
+    usage: Usage | None = None
+    keep: int | None = None  # a rewind: only this many messages were kept
+
+
+class SavedChat(BaseModel):
+    """A chat in the list of saved chats."""
+
+    file: Path
+    folder: Path
+    last_used: datetime
+    title: str

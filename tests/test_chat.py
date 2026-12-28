@@ -43,7 +43,7 @@ def test_every_message_builds_on_the_ones_before(provider, talk):
 def test_new_forgets_and_help_costs_nothing(provider, talk):
     fake = provider(["one", "two"])
     _, shown = talk("first", "/help", "/new", "second")
-    assert len(fake.requests) == 2 and "/new    forget" in shown
+    assert len(fake.requests) == 2 and "/new      start" in shown
     assert [message["role"] for message in fake.requests[1]["messages"]] == ["system", "user"]
 
 

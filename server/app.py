@@ -15,6 +15,7 @@ def main(arguments: list[str] | None = None) -> None:
     """Open a chat, or do one task if there is a prompt on the command line."""
     parser = argparse.ArgumentParser(description="A coding agent harness")
     parser.add_argument("prompt", nargs="*", help="one task; leave it out to open a chat")
+    parser.add_argument("--resume", action="store_true", help="go on with the last chat in this folder")
     options = parser.parse_args(arguments)
 
     screen = Screen()
@@ -26,6 +27,8 @@ def main(arguments: list[str] | None = None) -> None:
         tools.append(open_skill_tool)
 
     chat = Chat(Toolbox(tools), screen)
+    if options.resume:
+        chat.open_last()
     if not options.prompt:
         chat.run()
         return
