@@ -15,8 +15,11 @@ Put your Gemini key and the model you want in `.env`.
 ## Run
 
 ```bash
-uv run server/app.py "say hello"
+uv run server/app.py                 # open a chat
+uv run server/app.py "say hello"     # do one task and stop
 ```
+
+In a chat, `/new` starts over and `/help` lists the commands. Nothing runs on your computer before you say yes to it.
 
 ## Test
 

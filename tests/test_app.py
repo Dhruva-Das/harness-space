@@ -9,7 +9,8 @@ from models.pydantic_models import Message
 def test_prompt_goes_out_and_the_answer_is_printed(provider, capsys):
     fake = provider(["hello there"])
     main(["say", "hello"])
-    assert capsys.readouterr().out == "hello there\n[100 tokens in, 10 out]\n"
+    out = capsys.readouterr().out
+    assert "hello there" in out and "[100 tokens in, 10 out]" in out
     sent = fake.requests[0]
     assert sent["model"] == "test-model"
     assert sent["messages"][0]["role"] == "system"

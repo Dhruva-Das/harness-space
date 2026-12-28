@@ -1,51 +1,34 @@
 import argparse
-from pathlib import Path
+import sys
 
-from pydantic import BaseModel
-
-from config import settings
-from models.pydantic_models import Message, Tool
-from services.agent_service import run_agent
+from services.chat_service import Chat
 from services.file_service import read_file_tool
 from services.model_service import ModelError
-from services.shell_service import SHELL_NAME, shell_tool
+from services.shell_service import shell_tool
 from services.toolbox import Toolbox
-
-
-def system_prompt() -> str:
-    """The instructions for the model, with the facts about this computer filled in."""
-    template = settings.PROMPT_PATH.read_text(encoding="utf-8")
-    return template.format(folder=Path.cwd(), shell=SHELL_NAME)
-
-
-def confirm(tool: Tool, arguments: BaseModel) -> bool:
-    """Show the user what the model wants to do and ask whether it may."""
-    print(f"\nThe model wants to use {tool.name}:")
-    for name, value in arguments.model_dump().items():
-        print(f"  {name}: {value}")
-    return input("Allow it? [y/N] ").strip().lower() in ("y", "yes")
+from utils.screen import Screen
 
 
 def main(arguments: list[str] | None = None) -> None:
-    """Give the agent one task and let it work until it is done."""
+    """Open a chat, or do one task if there is a prompt on the command line."""
     parser = argparse.ArgumentParser(description="A coding agent harness")
-    parser.add_argument("prompt", nargs="+", help="what you want done")
+    parser.add_argument("prompt", nargs="*", help="one task; leave it out to open a chat")
     options = parser.parse_args(arguments)
 
-    toolbox = Toolbox([shell_tool, read_file_tool])
-    messages = [
-        Message(role="system", content=system_prompt()),
-        Message(role="user", content=" ".join(options.prompt)),
-    ]
+    chat = Chat(Toolbox([shell_tool, read_file_tool]), Screen())
+    if not options.prompt:
+        chat.run()
+        return
     try:
-        spent = run_agent(messages, toolbox, confirm, show=print)
+        chat.send(" ".join(options.prompt))
     except ModelError as error:
         raise SystemExit(str(error)) from None
     except KeyboardInterrupt:
         raise SystemExit("\nStopped.") from None
-    print(f"[{spent.prompt_tokens} tokens in, {spent.completion_tokens} out]")
 
 
 # main entry point
 if __name__ == "__main__":
+    # Windows can't show every character unless it is told to use UTF-8.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     main()

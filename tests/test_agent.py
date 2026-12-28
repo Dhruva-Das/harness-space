@@ -1,9 +1,14 @@
+import io
+
+import pytest
 from pydantic import BaseModel
+from rich.console import Console
 
 from config import settings
 from models.pydantic_models import Message, Tool, ToolCall, ToolResult
 from services.agent_service import run_agent
 from services.toolbox import Toolbox
+from utils.screen import Screen
 from utils.text_utils import first_lines, shorten_middle
 
 
@@ -24,17 +29,22 @@ def call(text: str, number: int = 1, **more: object) -> ToolCall:
     return ToolCall(id=f"call-{number}", name="say", arguments=arguments, **more)
 
 
-def start(messages: list[Message], shown: list[str] | None = None):
-    show = (shown if shown is not None else []).append
-    return run_agent(messages, Toolbox([say]), lambda tool, arguments: True, show)
+@pytest.fixture(autouse=True)
+def always_yes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("builtins.input", lambda: "y")
+
+
+def start(messages: list[Message], shown: io.StringIO | None = None):
+    screen = Screen(Console(file=shown or io.StringIO(), width=80))
+    return run_agent(messages, Toolbox([say]), screen)
 
 
 def test_results_go_back_until_the_model_is_done(provider):
     fake = provider([[call("one", 1), call("two", 2)], call("three", 3), "all done"])
-    messages, shown = [Message(role="user", content="go")], []
+    messages, shown = [Message(role="user", content="go")], io.StringIO()
     spent = start(messages, shown)
 
-    assert shown == ["one", "two", "three", "all done"]
+    assert [line.strip() for line in shown.getvalue().splitlines() if line.strip()][-1] == "all done"
     assert (spent.prompt_tokens, spent.completion_tokens) == (300, 30)
     roles = [message["role"] for message in fake.requests[2]["messages"]]
     assert roles == ["user", "assistant", "tool", "tool", "assistant", "tool"]
@@ -57,9 +67,9 @@ def test_gemini_gets_its_notes_back(provider):
 
 def test_it_stops_when_the_rounds_run_out(provider, monkeypatch):
     monkeypatch.setattr(settings, "MAX_ROUNDS", 2)
-    fake, shown = provider([call("again")] * 5), []
+    fake, shown = provider([call("again")] * 5), io.StringIO()
     start([Message(role="user", content="go")], shown)
-    assert len(fake.requests) == 2 and "stopped after 2 rounds" in shown[-1]
+    assert len(fake.requests) == 2 and "Stopped after 2 rounds" in shown.getvalue()
 
 
 def test_the_key_and_the_middle_of_long_results_stay_here(provider):

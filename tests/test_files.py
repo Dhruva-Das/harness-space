@@ -44,7 +44,7 @@ def test_what_can_not_be_read_is_explained(tmp_path, name, start_line, reason):
 
 def test_the_model_can_use_it(provider, capsys, monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("builtins.input", lambda _: "y")
+    monkeypatch.setattr("builtins.input", lambda: "y")
     (tmp_path / "notes.txt").write_text("remember the milk")
     fake = provider([ToolCall(id="1", name="read_file", arguments='{"path": "notes.txt"}'), "ok"])
     main(["what do my notes say?"])

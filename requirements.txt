@@ -1,6 +1,9 @@
 # Model provider
 openai==3.76.1
 
+# Terminal
+rich==15.0.0
+
 # Data validation and settings
 pydantic==2.14.4
 pydantic-settings==2.16.4
