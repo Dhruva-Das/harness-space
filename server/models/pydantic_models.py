@@ -6,6 +6,10 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+Permission = Literal["allow", "ask", "block"]  # what may happen with a tool call
+Answer = Literal["yes", "always", "no"]  # what the user says when asked about one
+
+
 class ToolCall(BaseModel):
     """The model asking us to run something. It can't run anything itself."""
 
@@ -95,7 +99,7 @@ class Tool(BaseModel):
     arguments: type[BaseModel]  # the class that describes and checks the arguments
     run: Callable[[BaseModel], ToolResult]
     preview: Callable[[BaseModel], str] | None = None  # shows what would happen, before the user decides
-    asks: bool = True  # False only for a tool that touches nothing on the computer
+    permission: Callable[[BaseModel], Permission] = lambda arguments: "ask"  # looks at each call
 
     def definition(self) -> dict:
         """The tool described the way the model provider wants it."""

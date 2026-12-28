@@ -1,8 +1,9 @@
 from collections.abc import Callable
+from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from models.pydantic_models import Tool, ToolCall, ToolResult
+from models.pydantic_models import Answer, Tool, ToolCall, ToolResult
 from utils.errors import ToolError
 
 
@@ -11,14 +12,18 @@ class Toolbox:
 
     def __init__(self, tools: list[Tool]) -> None:
         self.tools = {tool.name: tool for tool in tools}
+        self.always: set[str] = set()  # what the user said "always" to, until the program ends
 
     def definitions(self) -> list[dict]:
         """Every tool described the way the model provider wants it."""
         return [tool.definition() for tool in self.tools.values()]
 
-    def run(self, call: ToolCall, confirm: Callable[[Tool, str], bool]) -> ToolResult:
+    def run(self, call: ToolCall, confirm: Callable[[Tool, str], Answer]) -> ToolResult:
         """
-        Do what the model asked for, if `confirm` agrees.
+        Do what the model asked for, if it may.
+
+        The tool says whether a call is allowed, blocked, or needs a yes. Only
+        then is the user asked, through `confirm`.
 
         Whatever goes wrong comes back as a result, never as a crash: the
         model makes mistakes, and it can only correct one that it can read.
@@ -33,16 +38,29 @@ class Toolbox:
             return failed(f"Wrong arguments for {call.name}: {explain(error)}")
 
         try:
-            # Working out the preview finds most problems, so the user is not
-            # asked about something that can't work.
-            preview = tool.preview(arguments) if tool.preview else describe(arguments)
-            if tool.asks and not confirm(tool, preview):
-                return failed("The user said no, so it did not run.")
+            permission = tool.permission(arguments)
+            if permission == "block":
+                return failed("This is never allowed here, so it did not run. Don't try it another way.")
+            if permission == "ask" and scope(tool, arguments) not in self.always:
+                # Working out the preview finds most problems, so the user is not
+                # asked about something that can't work.
+                preview = tool.preview(arguments) if tool.preview else describe(arguments)
+                answer = confirm(tool, preview)
+                if answer == "no":
+                    return failed("The user said no, so it did not run.")
+                if answer == "always":
+                    self.always.add(scope(tool, arguments))
             return tool.run(arguments)
         except ToolError as error:
             return failed(str(error))
         except Exception as error:
             return failed(f"{type(error).__name__}: {error}")
+
+
+def scope(tool: Tool, arguments: BaseModel) -> str:
+    """How far an "always" reaches: the same tool on the same file, or exactly the same call."""
+    path = getattr(arguments, "path", None)
+    return f"{tool.name} {Path(path).resolve() if path else arguments.model_dump_json()}"
 
 
 def describe(arguments: BaseModel) -> str:

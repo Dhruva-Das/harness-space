@@ -10,6 +10,8 @@ A tool is something the model may ask for. To add one:
    returns a `ToolResult`. When something goes wrong, return `ok=False` with a text that
    tells the model what to do instead.
 3. At the end of that file, create the `Tool`. The description says when to use it.
+   Every call asks the user first. Give it a `permission` function only when some calls
+   can do no harm.
 4. Add the tool to the list in `server/app.py`.
 5. Add tests in `tests/test_<name>.py`: one for when it works, one for each way it fails.
 

@@ -27,7 +27,8 @@ To use it in any other folder, add `bin` to your PATH (Windows) or make an alias
 alias hspace='~/harness-space/.venv/bin/python ~/harness-space/server/app.py'
 ```
 
-In a chat, `/new` starts over, `/chats` opens an earlier chat, `/rewind` goes back to before one of your messages and `/help` lists the commands. Chats are saved in `.hspace/chats` in your home folder. Nothing runs on your computer before you say yes to it.
+In a chat, `/new` starts over, `/chats` opens an earlier chat, `/rewind` goes back to before one of your messages and `/help` lists the commands. Chats are saved in `.hspace/chats` in your home folder. 
+Reading files in the project and commands that only list things run without a question. Everything else needs your yes, and a few dangerous commands never run. Answer `a` to allow the same command, or changes to the same file, until you close the program. This is not a wall: read a command before you allow it.
 
 For a bigger job the model writes a plan and ticks off the steps as it works.
 

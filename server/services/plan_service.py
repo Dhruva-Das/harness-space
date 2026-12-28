@@ -30,5 +30,5 @@ update_plan_tool = Tool(
     ),
     arguments=PlanArguments,
     run=update_plan,
-    asks=False,
+    permission=lambda arguments: "allow",
 )

@@ -76,4 +76,5 @@ open_skill_tool = Tool(
     description="Get the full instructions of one of the skills in your list.",
     arguments=OpenSkillArguments,
     run=open_skill,
+    permission=lambda arguments: "allow",
 )

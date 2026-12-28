@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from models.pydantic_models import ReadFileArguments, Tool, ToolResult
+from services.permission_service import read_permission
 from services.seen_service import seen_files
 
 LONGEST_LINE = 2000  # characters; minified files can put everything on one line
@@ -53,4 +54,5 @@ read_file_tool = Tool(
     description="Read a text file, one page at a time. Use this instead of the shell to read files.",
     arguments=ReadFileArguments,
     run=read_file,
+    permission=read_permission,
 )

@@ -4,8 +4,8 @@ from rich.console import Console
 from rich.markdown import Markdown
 from rich.text import Text
 
-from models.pydantic_models import Tool, ToolResult, Usage
-from utils.text_utils import first_lines
+from models.pydantic_models import Answer, Tool, ToolCall, ToolResult, Usage
+from utils.text_utils import first_lines, one_line
 
 SHOWN_LINES = 10  # of each result; the model gets more
 PREVIEW_LINES = 80  # of what the user is asked about
@@ -16,20 +16,26 @@ class Screen:
 
     def __init__(self, console: Console | None = None) -> None:
         self.console = console or Console(highlight=False)
+        self.asked = False  # whether the user has already seen the call that is running
 
     def ask(self) -> str:
         """Wait for the user's next message."""
         self.console.print("\n[bold cyan]you >[/] ", end="")
         return input().strip()
 
-    def confirm(self, tool: Tool, preview: str) -> bool:
+    def confirm(self, tool: Tool, preview: str) -> Answer:
         """Show what the model wants to do and ask whether it may."""
+        self.asked = True
         self.console.print(f"\n[bold yellow]{tool.name}[/]")
         colours = {"+": "green", "-": "red", "@": "cyan"} if tool.preview else {}
         for line in first_lines(preview, PREVIEW_LINES).splitlines():
             self.console.print(Text(line, style=colours.get(line[:1], "")))
-        self.console.print("[yellow]allow it? y/N >[/] ", end="")
-        return input().strip().lower() in ("y", "yes")
+        self.console.print("[yellow]allow it? y yes, a always, enter no >[/] ", end="")
+        try:
+            answer = input().strip().lower()
+        except EOFError:  # nobody is there to answer
+            return "no"
+        return {"y": "yes", "yes": "yes", "a": "always", "always": "always"}.get(answer, "no")
 
     def choose(self, options: list[str]) -> int | None:
         """Let the user pick from a list. None when there is nothing to pick or they don't want to."""
@@ -53,14 +59,17 @@ class Screen:
         self.console.print()
         self.console.print(Markdown(text))
 
-    def result(self, result: ToolResult) -> None:
+    def result(self, call: ToolCall, result: ToolResult) -> None:
         """The beginning of what a tool returned, or the plan if it changed."""
+        asked, self.asked = self.asked, False
         if result.plan:
             styles = {"open": "", "doing": "bold yellow", "done": "green"}
             self.console.print()
             for step in result.plan:
                 self.console.print(Text(step.line(), style=styles[step.status]))
             return
+        if not asked:  # it ran without a question, so say what it was
+            self.console.print(Text(f"\n{call.name} {one_line(call.arguments, 100)}", style="cyan"))
         style = "dim" if result.ok else "red"
         self.console.print(Text(first_lines(result.text, SHOWN_LINES), style=style))
 

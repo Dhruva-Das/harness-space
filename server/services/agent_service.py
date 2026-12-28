@@ -34,7 +34,7 @@ def run_agent(history: History, toolbox: Toolbox, screen: Screen) -> Usage:
         for call in reply.tool_calls:
             result = toolbox.run(call, screen.confirm)
             text = hide_key(shorten_middle(result.text, settings.MAX_RESULT_LENGTH))
-            screen.result(result.model_copy(update={"text": text}))
+            screen.result(call, result.model_copy(update={"text": text}))
             files = seen_files.take_new()
             history.add(Message(role="tool", content=text, tool_call_id=call.id, files=files, plan=result.plan))
 

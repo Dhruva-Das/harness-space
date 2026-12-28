@@ -3,6 +3,7 @@ import subprocess
 
 from config import settings
 from models.pydantic_models import CommandResult, ShellArguments, Tool, ToolResult
+from services.permission_service import shell_permission
 from utils.process_utils import WINDOWS, ProcessGroup
 
 SHELL_NAME = "PowerShell" if WINDOWS else "sh"
@@ -59,4 +60,5 @@ shell_tool = Tool(
     description=f"Run a {SHELL_NAME} command on the user's computer.",
     arguments=ShellArguments,
     run=use_shell,
+    permission=shell_permission,
 )
