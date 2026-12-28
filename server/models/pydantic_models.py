@@ -4,11 +4,42 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class ToolCall(BaseModel):
+    """The model asking us to run something. It can't run anything itself."""
+
+    id: str
+    name: str
+    arguments: str  # JSON written by the model, so it may be wrong
+    extra_content: dict | None = None  # Gemini's notes to itself; it wants them back unchanged
+
+    def for_provider(self) -> dict:
+        """The call the way the model provider wants it."""
+        call = {
+            "id": self.id,
+            "type": "function",
+            "function": {"name": self.name, "arguments": self.arguments},
+        }
+        if self.extra_content:
+            call["extra_content"] = self.extra_content
+        return call
+
+
 class Message(BaseModel):
     """One entry in the conversation."""
 
-    role: Literal["system", "user", "assistant"]
+    role: Literal["system", "user", "assistant", "tool"]
     content: str
+    tool_calls: list[ToolCall] = []  # what the assistant asked for
+    tool_call_id: str | None = None  # which of those calls a tool message answers
+
+    def for_provider(self) -> dict:
+        """The message the way the model provider wants it."""
+        message = {"role": self.role, "content": self.content}
+        if self.tool_calls:
+            message["tool_calls"] = [call.for_provider() for call in self.tool_calls]
+        if self.tool_call_id:
+            message["tool_call_id"] = self.tool_call_id
+        return message
 
 
 class Usage(BaseModel):
@@ -17,13 +48,11 @@ class Usage(BaseModel):
     prompt_tokens: int = 0
     completion_tokens: int = 0
 
-
-class ToolCall(BaseModel):
-    """The model asking us to run something. It can't run anything itself."""
-
-    id: str
-    name: str
-    arguments: str  # JSON written by the model, so it may be wrong
+    def __add__(self, other: "Usage") -> "Usage":
+        return Usage(
+            prompt_tokens=self.prompt_tokens + other.prompt_tokens,
+            completion_tokens=self.completion_tokens + other.completion_tokens,
+        )
 
 
 class Reply(BaseModel):

@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     # Shell configuration
     COMMAND_TIMEOUT: float = Field(default=60, gt=0, description="Seconds a command may take")
 
+    # Agent configuration
+    MAX_ROUNDS: int = Field(default=30, ge=1, description="Model requests for one task")
+    MAX_RESULT_LENGTH: int = Field(
+        default=20_000, ge=1000, description="Characters of one tool result the model gets"
+    )
+
     # Prompt configuration
     PROMPT_PATH: Path = SERVER / "prompts" / "prompt.txt"
 

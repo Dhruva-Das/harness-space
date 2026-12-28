@@ -37,7 +37,7 @@ def ask_model(messages: list[Message], tools: list[dict]) -> Reply:
     try:
         response = client.chat.completions.create(
             model=settings.MODEL_NAME,
-            messages=[message.model_dump() for message in messages],
+            messages=[message.for_provider() for message in messages],
             tools=tools,
         )
     except APIError as error:
@@ -52,7 +52,12 @@ def ask_model(messages: list[Message], tools: list[dict]) -> Reply:
 
     message = response.choices[0].message
     calls = [
-        ToolCall(id=call.id, name=call.function.name, arguments=call.function.arguments)
+        ToolCall(
+            id=call.id,
+            name=call.function.name,
+            arguments=call.function.arguments,
+            extra_content=getattr(call, "extra_content", None),
+        )
         for call in message.tool_calls or []
     ]
     return Reply(text=message.content or "", tool_calls=calls, usage=usage)

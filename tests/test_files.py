@@ -46,7 +46,7 @@ def test_the_model_can_use_it(provider, capsys, monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("builtins.input", lambda _: "y")
     (tmp_path / "notes.txt").write_text("remember the milk")
-    fake = provider([ToolCall(id="1", name="read_file", arguments='{"path": "notes.txt"}')])
+    fake = provider([ToolCall(id="1", name="read_file", arguments='{"path": "notes.txt"}'), "ok"])
     main(["what do my notes say?"])
     assert "remember the milk" in capsys.readouterr().out
     assert [tool["function"]["name"] for tool in fake.requests[0]["tools"]] == ["shell", "read_file"]

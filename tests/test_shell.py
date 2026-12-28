@@ -44,7 +44,7 @@ def test_a_slow_command_is_stopped_with_everything_it_started(tmp_path, monkeypa
 def test_a_command_runs_only_after_a_yes(provider, capsys, monkeypatch, tmp_path, answer, ran):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("builtins.input", lambda _: answer)
-    fake = provider([shell_call("echo hello > made.txt")])
+    fake = provider([shell_call("echo hello > made.txt"), "ok"])
     main(["make a file"])
     assert (tmp_path / "made.txt").exists() == ran
     assert ("The user said no" in capsys.readouterr().out) != ran
