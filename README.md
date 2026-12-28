@@ -1,8 +1,20 @@
 # Harness Space
 
-A coding agent harness, grown one layer at a time. Each commit adds one idea.
+A coding agent for your terminal, built from scratch in small steps to see how one works. Each commit adds one idea, so the history reads like a tutorial.
+
+A language model can only write text. The program around it, the harness, turns that text into work: it runs the commands the model asks for, shows it the results, remembers the conversation and keeps everything within limits.
+
+```
+you > the tests fail, can you fix that?
+
+shell
+  command: pytest
+allow it? y yes, a always, enter no > y
+```
 
 ## Setup
+
+You need [uv](https://docs.astral.sh/uv/) and a [Gemini API key](https://aistudio.google.com/apikey).
 
 ```bash
 uv venv --python 3.12
@@ -10,9 +22,9 @@ uv pip install -r requirements.txt
 cp .env.sample .env
 ```
 
-Put your Gemini key and the model you want in `.env`. You can also put them in `.hspace/.env` in your home folder; a value in the project's own `.env` wins.
+Put your key and the model you want in `.env`. Any provider that understands the OpenAI format works too: set `MODEL_BASE_URL` to its address.
 
-## Run
+## Use
 
 ```bash
 uv run server/app.py                 # open a chat
@@ -27,12 +39,30 @@ To use it in any other folder, add `bin` to your PATH (Windows) or make an alias
 alias hspace='~/harness-space/.venv/bin/python ~/harness-space/server/app.py'
 ```
 
-In a chat, `/new` starts over, `/chats` opens an earlier chat, `/rewind` goes back to before one of your messages and `/help` lists the commands. Ctrl-J starts a new line and the up arrow brings back earlier messages. When a chat gets long, the older messages are replaced by a summary; `/compact` does it right away. Chats are saved in `.hspace/chats` in your home folder. 
-Reading files in the project and commands that only list things run without a question. Everything else needs your yes, and a few dangerous commands never run. Answer `a` to allow the same command, or changes to the same file, until you close the program. This is not a wall: read a command before you allow it.
+| In a chat | |
+|---|---|
+| `/new` | start a new chat |
+| `/chats` | open an earlier chat from this folder |
+| `/rewind` | go back to before one of your messages; files stay as they are |
+| `/compact` | replace the older messages with a summary; long chats do it by themselves |
+| `/help`, `/exit` | list the commands, leave |
+| Ctrl-J | start a new line |
+| Up arrow | bring back an earlier message |
+| Ctrl-C | stop what the agent is doing |
 
-If you have [Codex](https://github.com/openai/codex), commands also run in its open source sandbox. They can write only in the project and in the folder for temporary files, and they have no internet. It works with the Codex CLI and with the copy inside the ChatGPT app or VS Code extension, and it needs no account. On Linux, install `bubblewrap` too. The first lines of a chat say whether it is on. `SANDBOX=false` in `.env` turns it off, for example to install packages.
+## What it may do
 
-For a bigger job the model writes a plan and ticks off the steps as it works. To find out how something works, it can send an explorer: a second agent that can only read and search, and whose findings come back as a short report.
+| | |
+|---|---|
+| Runs without a question | reading and searching in the project, commands that only list things |
+| Needs your yes | changing files, reading files outside the project, every other command |
+| Never runs | a few commands that destroy things, such as `git clean` or `shutdown` |
+
+Answer `a` to allow the same command, or changes to the same file, until you close the program. This is not a wall: read a command before you allow it. `.env` files are never read or changed by the file tools, but a command you allow can still open them.
+
+**Sandbox.** If you have [Codex](https://github.com/openai/codex), commands also run in its open source sandbox. They can write only in the project and in the folder for temporary files, and they have no internet. It works with the Codex CLI and with the copy inside the ChatGPT app or VS Code extension, and it needs no account. On Linux, install `bubblewrap` too. The first lines of a chat say whether it is on. `SANDBOX=false` in `.env` turns it off, for example to install packages.
+
+**What leaves your computer.** Your messages, the files the model reads and the output of commands go to the model provider. Chats are saved as plain text in `.hspace/chats` in your home folder.
 
 ## Skills
 
@@ -47,6 +77,44 @@ Start with a verb. Explain why, not what.
 ```
 
 The model always sees the name and the description. It opens the rest only when the task calls for it.
+
+## Settings
+
+These go in `.env`, or in `.hspace/.env` in your home folder. Only the first two are needed.
+
+| Name | Default | |
+|---|---|---|
+| `GEMINI_API_KEY` | | your key |
+| `MODEL_NAME` | | the model that answers |
+| `MODEL_BASE_URL` | Gemini | address of the provider |
+| `COMMAND_TIMEOUT` | 60 | seconds a command may take |
+| `SANDBOX` | true | run commands in the sandbox, if there is one |
+| `CODEX_PATH` | | where Codex is, if it isn't found |
+| `MAX_ROUNDS` | 30 | model requests for one task |
+| `EXPLORE_ROUNDS` | 15 | model requests for one question to the explorer |
+| `MAX_CONTEXT` | 100000 | tokens in a request before older messages become a summary |
+| `MAX_RESULT_LENGTH` | 20000 | characters of one tool result the model gets |
+
+## How it works
+
+Everything turns around one loop in `agent_service.py`: ask the model, run the tools it wants, add the results to the conversation, ask again. It ends when the model wants no more tools.
+
+| In `server/services` | |
+|---|---|
+| `agent_service.py` | the loop |
+| `model_service.py` | the only place that talks to the provider |
+| `toolbox.py` | finds a tool, checks the arguments, asks you, runs it |
+| `chat_service.py`, `history_service.py` | the chat and its commands, and the saved conversation |
+| `file_service.py`, `write_service.py`, `search_service.py`, `shell_service.py` | the tools |
+| `permission_service.py`, `sandbox_service.py` | what may run, and what it can reach |
+| `live_service.py` | the time, git and other facts, fresh with every request |
+| `seen_service.py` | notices files that changed after the model read them |
+| `plan_service.py` | the plan for bigger jobs, repeated so it doesn't get lost |
+| `skill_service.py` | instructions that are opened when they are needed |
+| `explore_service.py` | a second agent that looks things up and returns a report |
+| `compact_service.py` | turns the older part of a long chat into a summary |
+
+`models/pydantic_models.py` has the shape of all data, `prompts/` what the model is told, and `utils/screen.py` everything you see.
 
 ## Test
 
