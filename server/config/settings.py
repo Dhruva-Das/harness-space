@@ -5,11 +5,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVER = Path(__file__).resolve().parent.parent
 
+# Where settings can be, least important first: a value in a later file wins, and an
+# environment variable wins over both. The .env of the project you are working in is
+# not one of them, because that file belongs to that project.
+ENV_FILES = (Path.home() / ".hspace" / ".env", SERVER.parent / ".env")
+
 
 class Settings(BaseSettings):
-    """Everything that can be configured. Values come from the environment or the .env file."""
+    """Everything that can be configured. Values come from the environment or the .env files."""
 
-    model_config = SettingsConfigDict(env_file=SERVER.parent / ".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILES, extra="ignore")
 
     # Model configuration
     GEMINI_API_KEY: SecretStr = Field(min_length=1, description="Gemini API key")
@@ -38,7 +43,8 @@ def load_settings() -> Settings:
         return Settings()
     except ValidationError as error:
         names = ", ".join(str(problem["loc"][0]) for problem in error.errors())
-        raise SystemExit(f"Missing or wrong in your .env file: {names}") from None
+        places = " or ".join(str(file) for file in ENV_FILES)
+        raise SystemExit(f"Missing or wrong: {names}\nPut it in {places}") from None
 
 
 settings = load_settings()

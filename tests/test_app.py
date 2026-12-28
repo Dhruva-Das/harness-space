@@ -2,6 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from app import main
+from config import settings
 from config.settings import Settings, load_settings
 from models.pydantic_models import Message
 
@@ -23,6 +24,24 @@ def test_a_missing_key_is_explained(monkeypatch, tmp_path):
     monkeypatch.setenv("GEMINI_API_KEY", "")
     with pytest.raises(SystemExit, match="GEMINI_API_KEY, MODEL_NAME"):
         load_settings()
+
+
+def test_the_more_important_file_wins(monkeypatch, tmp_path):
+    home, project = tmp_path / "home.env", tmp_path / "project.env"
+    home.write_text("GEMINI_API_KEY=home-key\nMODEL_NAME=home-model\nMAX_ROUNDS=7\n")
+    project.write_text("GEMINI_API_KEY=project-key\nMODEL_NAME=project-model\n")
+    monkeypatch.setitem(Settings.model_config, "env_file", (home, project))
+    monkeypatch.delenv("GEMINI_API_KEY")  # MODEL_NAME stays in the environment
+    loaded = load_settings()
+    assert loaded.GEMINI_API_KEY.get_secret_value() == "project-key"
+    assert (loaded.MODEL_NAME, loaded.MAX_ROUNDS) == ("test-model", 7)
+
+
+def test_another_model_for_one_run(provider, monkeypatch):
+    monkeypatch.setattr(settings, "MODEL_NAME", "usual")  # puts the old value back afterwards
+    fake = provider(["hi"])
+    main(["--model", "other", "hello"])
+    assert fake.requests[0]["model"] == "other"
 
 
 def test_the_key_is_hidden_when_settings_are_printed():

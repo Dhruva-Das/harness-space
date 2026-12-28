@@ -10,7 +10,7 @@ uv pip install -r requirements.txt
 cp .env.sample .env
 ```
 
-Put your Gemini key and the model you want in `.env`.
+Put your Gemini key and the model you want in `.env`. You can also put them in `.hspace/.env` in your home folder; a value in the project's own `.env` wins.
 
 ## Run
 
@@ -18,6 +18,13 @@ Put your Gemini key and the model you want in `.env`.
 uv run server/app.py                 # open a chat
 uv run server/app.py "say hello"     # do one task and stop
 uv run server/app.py --resume        # go on with the last chat in this folder
+uv run server/app.py --model NAME    # use another model this time
+```
+
+To use it in any other folder, add `bin` to your PATH (Windows) or make an alias (Linux and Mac). Then go to a project and type `hspace`.
+
+```bash
+alias hspace='~/harness-space/.venv/bin/python ~/harness-space/server/app.py'
 ```
 
 In a chat, `/new` starts over, `/chats` opens an earlier chat, `/rewind` goes back to before one of your messages and `/help` lists the commands. Chats are saved in `.hspace/chats` in your home folder. Nothing runs on your computer before you say yes to it.

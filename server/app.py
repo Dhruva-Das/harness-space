@@ -1,6 +1,7 @@
 import argparse
 import sys
 
+from config import settings
 from services.chat_service import Chat
 from services.file_service import read_file_tool
 from services.model_service import ModelError
@@ -16,7 +17,10 @@ def main(arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="A coding agent harness")
     parser.add_argument("prompt", nargs="*", help="one task; leave it out to open a chat")
     parser.add_argument("--resume", action="store_true", help="go on with the last chat in this folder")
+    parser.add_argument("--model", metavar="NAME", help="use another model than MODEL_NAME this time")
     options = parser.parse_args(arguments)
+    if options.model:
+        settings.MODEL_NAME = options.model
 
     screen = Screen()
     search = find_skills()
