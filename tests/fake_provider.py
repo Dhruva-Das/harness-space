@@ -24,12 +24,15 @@ class FakeProvider:
         """An answer is a text, one or more tool calls, or a number to fail with that HTTP status."""
         self.answers = list(answers)
         self.requests: list[dict] = []  # everything that was sent, for tests to look at
+        self.live: list[str] = []  # the <live> block of each request, kept apart
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:
                 size = int(self.headers["Content-Length"])
-                fake.requests.append(json.loads(self.rfile.read(size)))
+                request = json.loads(self.rfile.read(size))
+                fake.live.append(request["messages"].pop()["content"])
+                fake.requests.append(request)
                 answer = fake.answers.pop(0)
                 if isinstance(answer, int):
                     self.send(answer, [{"error": {"code": answer, "message": "no such model"}}])

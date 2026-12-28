@@ -1,5 +1,6 @@
 from config import settings
 from models.pydantic_models import Message, Usage
+from services.live_service import live_message
 from services.model_service import ask_model
 from services.toolbox import Toolbox
 from utils.screen import Screen
@@ -17,7 +18,7 @@ def run_agent(messages: list[Message], toolbox: Toolbox, screen: Screen) -> Usag
     spent = Usage()
     for _ in range(settings.MAX_ROUNDS):
         with screen.thinking():
-            reply = ask_model(messages, tools=toolbox.definitions())
+            reply = ask_model([*messages, live_message()], tools=toolbox.definitions())
         spent += reply.usage
         messages.append(Message(role="assistant", content=reply.text, tool_calls=reply.tool_calls))
         if reply.text:

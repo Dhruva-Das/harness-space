@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -157,3 +158,11 @@ class FileChange(BaseModel):
     path: Path
     before: str | None  # None when the file is new
     after: str
+
+
+class LiveFacts(BaseModel):
+    """What is true right now, and may be different a minute later."""
+
+    time: datetime
+    branch: str | None = None  # None outside a git project
+    changed_files: int = 0
