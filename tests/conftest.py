@@ -17,11 +17,11 @@ from fake_provider import FakeProvider  # noqa: E402
 
 
 @pytest.fixture
-def provider(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[list[str | int]], FakeProvider]]:
+def provider(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[list], FakeProvider]]:
     """provider(["answer", ...]) starts a fake provider and points the settings at it."""
     running = []
 
-    def start(answers: list[str | int]) -> FakeProvider:
+    def start(answers: list) -> FakeProvider:
         fake = FakeProvider(answers)
         running.append(fake)
         monkeypatch.setattr(settings, "MODEL_BASE_URL", fake.url)

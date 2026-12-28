@@ -1,7 +1,7 @@
 from openai import APIError, APIStatusError, OpenAI
 
 from config import settings
-from models.pydantic_models import Message, Reply, Usage
+from models.pydantic_models import Message, Reply, ToolCall, Usage
 
 
 class ModelError(Exception):
@@ -21,9 +21,11 @@ def explain(error: APIError) -> str:
     return f"The model provider refused the request ({error.status_code}): {detail}"
 
 
-def ask_model(messages: list[Message]) -> Reply:
+def ask_model(messages: list[Message], tools: list[dict]) -> Reply:
     """
     Send the conversation to the model and return its reply.
+
+    `tools` tells the model what it may ask for.
 
     This is the only function that talks to the provider. Gemini understands
     the OpenAI format, so another provider only needs another address and key.
@@ -36,6 +38,7 @@ def ask_model(messages: list[Message]) -> Reply:
         response = client.chat.completions.create(
             model=settings.MODEL_NAME,
             messages=[message.model_dump() for message in messages],
+            tools=tools,
         )
     except APIError as error:
         raise ModelError(explain(error)) from error
@@ -46,4 +49,10 @@ def ask_model(messages: list[Message]) -> Reply:
             prompt_tokens=response.usage.prompt_tokens or 0,
             completion_tokens=response.usage.completion_tokens or 0,
         )
-    return Reply(text=response.choices[0].message.content or "", usage=usage)
+
+    message = response.choices[0].message
+    calls = [
+        ToolCall(id=call.id, name=call.function.name, arguments=call.function.arguments)
+        for call in message.tool_calls or []
+    ]
+    return Reply(text=message.content or "", tool_calls=calls, usage=usage)

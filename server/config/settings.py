@@ -19,6 +19,9 @@ class Settings(BaseSettings):
         description="Address of the model provider",
     )
 
+    # Shell configuration
+    COMMAND_TIMEOUT: float = Field(default=60, gt=0, description="Seconds a command may take")
+
     # Prompt configuration
     PROMPT_PATH: Path = SERVER / "prompts" / "prompt.txt"
 

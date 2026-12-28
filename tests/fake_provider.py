@@ -7,10 +7,21 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from models.pydantic_models import ToolCall
+
+
+def as_message(answer: str | ToolCall) -> dict:
+    """An answer the way the provider writes it."""
+    if isinstance(answer, str):
+        return {"role": "assistant", "content": answer}
+    function = {"name": answer.name, "arguments": answer.arguments}
+    call = {"id": answer.id, "type": "function", "function": function}
+    return {"role": "assistant", "content": None, "tool_calls": [call]}
+
 
 class FakeProvider:
-    def __init__(self, answers: list[str | int]) -> None:
-        """An answer is a text, or a number to fail with that HTTP status."""
+    def __init__(self, answers: list[str | int | ToolCall]) -> None:
+        """An answer is a text, a tool call, or a number to fail with that HTTP status."""
         self.answers = list(answers)
         self.requests: list[dict] = []  # everything that was sent, for tests to look at
         fake = self
@@ -34,7 +45,7 @@ class FakeProvider:
                             {
                                 "index": 0,
                                 "finish_reason": "stop",
-                                "message": {"role": "assistant", "content": answer},
+                                "message": as_message(answer),
                             }
                         ],
                         "usage": {"prompt_tokens": 100, "completion_tokens": 10, "total_tokens": 110},
