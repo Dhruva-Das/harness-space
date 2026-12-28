@@ -3,13 +3,14 @@ import sys
 
 from config import settings
 from services.chat_service import Chat
+from services.custom_service import check_names, custom_tool, load_custom_settings
 from services.explore_service import explore_tool
 from services.file_service import read_file_tool
 from services.model_service import ModelError
 from services.plan_service import update_plan_tool
 from services.report_service import run_for_program
 from services.search_service import find_files_tool, search_tool
-from services.shell_service import shell_tool
+from services.shell_service import shell_tool_with
 from services.skill_service import find_skills, open_skill_tool
 from services.toolbox import Toolbox
 from services.write_service import edit_file_tool, write_file_tool
@@ -25,6 +26,7 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("--model", metavar="NAME", help="use another model than MODEL_NAME this time")
     parser.add_argument("--json", action="store_true", help="print a report for a program to read")
     parser.add_argument("--yes", action="store_true", help="allow everything that is not blocked, without asking")
+    parser.add_argument("--trust", action="store_true", help="use the project's own .hspace/settings.json")
     options = parser.parse_args(arguments)
     if options.json and not options.prompt:
         parser.error("--json needs a prompt")
@@ -32,17 +34,22 @@ def main(arguments: list[str] | None = None) -> None:
         settings.MODEL_NAME = options.model
 
     screen = RecordScreen(approve=options.yes) if options.json else Screen(approve=options.yes)
+    custom, ignored = load_custom_settings(trust=options.trust)
+    if ignored:
+        screen.note(ignored)
     search = find_skills()
     for problem in search.problems:
         screen.note(problem)
     tools = [
-        shell_tool, read_file_tool, find_files_tool, search_tool, explore_tool(screen),
-        write_file_tool, edit_file_tool, update_plan_tool,
+        shell_tool_with(custom.commands), read_file_tool, find_files_tool, search_tool, explore_tool(screen),
+        write_file_tool, edit_file_tool, update_plan_tool, *map(custom_tool, custom.tools),
     ]  # fmt: skip
     if search.skills:
         tools.append(open_skill_tool)
 
-    chat = Chat(Toolbox(tools), screen)
+    check_names(tools)
+
+    chat = Chat(Toolbox(tools), screen, custom.instructions)
     if options.resume:
         chat.open_last()
     if not options.prompt:

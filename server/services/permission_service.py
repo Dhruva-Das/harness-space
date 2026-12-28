@@ -27,18 +27,19 @@ PLAIN_COMMAND = re.compile(r"[\w\s\-./\\:*?,=|;&\"'~^]*", re.ASCII)
 SPECIAL_ARGUMENT = re.compile(r"\w\w+:|\\\\|//|--(ou|no-i|ext)")
 
 
-def shell_permission(arguments: ShellArguments) -> Permission:
+def shell_permission(arguments: ShellArguments, rules: dict[str, Permission] | None = None) -> Permission:
     """
-    Decide from the text of a command whether it may run.
+    Decide from the text of a command whether it may run. `rules` are the user's own.
 
     This only decides how often you are asked. It is not a wall: a command can
     be written in endless ways, so everything we don't recognize is asked about.
     """
     commands = split_commands(arguments.command)
-    if any(BLOCKED_COMMANDS.fullmatch(command) for command in commands):
+    answers = {judge(command, rules or {}) for command in commands}
+    if "block" in answers:
         return "block"
     plain = PLAIN_COMMAND.fullmatch(arguments.command) and not SPECIAL_ARGUMENT.search(arguments.command.lower())
-    if commands and plain and all(is_safe(command) for command in commands):
+    if plain and answers == {"allow"}:
         return "allow"
     return "ask"
 
@@ -54,9 +55,21 @@ def split_commands(line: str) -> list[str]:
     return [" ".join(piece.split()) for piece in pieces if piece.strip()]
 
 
-def is_safe(command: str) -> bool:
-    """Whether a command is on the list, with or without arguments."""
-    return any(command == safe or command.startswith(safe + " ") for safe in SAFE_COMMANDS)
+def judge(command: str, rules: dict[str, Permission]) -> Permission:
+    """One command on its own. The blocked ones stay blocked, and of the user's rules the strictest wins."""
+    if BLOCKED_COMMANDS.fullmatch(command):
+        return "block"
+    fitting = {answer for rule, answer in rules.items() if covers(rule, command)}
+    for answer in ("block", "ask", "allow"):
+        if answer in fitting:
+            return answer
+    return "allow" if any(covers(safe, command) for safe in SAFE_COMMANDS) else "ask"
+
+
+def covers(rule: str, command: str) -> bool:
+    """Whether a rule is about a command: the same words at the start, then any arguments."""
+    rule = " ".join(rule.lower().split())
+    return command == rule or command.startswith(rule + " ")
 
 
 def read_permission(arguments: ReadFileArguments) -> Permission:

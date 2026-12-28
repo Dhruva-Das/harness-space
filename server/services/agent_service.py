@@ -1,6 +1,6 @@
 from config import settings
 from models.pydantic_models import Message, Usage
-from services.compact_service import compact
+from services.compact_service import compact, is_worth_it
 from services.history_service import History
 from services.live_service import live_message
 from services.model_service import ModelError, ask_model
@@ -22,7 +22,7 @@ def run_agent(history: History, toolbox: Toolbox, screen: Screen, rounds: int | 
     rounds = rounds or settings.MAX_ROUNDS
     spent = Usage()
     for _ in range(rounds):
-        if history.size > settings.MAX_CONTEXT:
+        if history.size > settings.MAX_CONTEXT and is_worth_it(history):
             spent += make_room(history, screen)
         live = live_message(current_plan(history.messages))
         with screen.thinking():

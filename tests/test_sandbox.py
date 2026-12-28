@@ -57,6 +57,12 @@ def test_there_is_no_network(project, monkeypatch):
 
 
 @needs_sandbox
+def test_a_command_can_read_what_it_is_given(project):
+    (project / "read.py").write_text("import sys\nprint(sys.stdin.read().upper())\n")
+    assert run_command(f"{PYTHON} read.py", '{"a": 1}').output.strip() == '{"A": 1}'
+
+
+@needs_sandbox
 def test_a_slow_command_is_stopped_in_there_too(project, monkeypatch):
     (project / "slow.py").write_text(
         "import pathlib, time\nprint('started', flush=True)\ntime.sleep(8)\npathlib.Path('late.txt').touch()\n"

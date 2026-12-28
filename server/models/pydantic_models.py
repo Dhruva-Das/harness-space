@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 Permission = Literal["allow", "ask", "block"]  # what may happen with a tool call
@@ -268,3 +268,45 @@ class Report(BaseModel):
     tools: list[ToolRecord]
     notes: list[str]
     usage: Usage
+
+
+class CustomArgument(BaseModel):
+    """One argument of a tool from a settings file."""
+
+    model_config = ConfigDict(extra="forbid")  # a misspelled setting is an error, not a surprise
+
+    type: Literal["string", "integer", "number", "boolean"] = "string"
+    description: str = ""
+    required: bool = True
+
+
+class CustomTool(BaseModel):
+    """A tool from a settings file: a command that gets its arguments as JSON."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_]{0,40}$")
+    description: str = Field(min_length=1)
+    command: str = Field(min_length=1)
+    arguments: dict[str, CustomArgument] = {}
+    permission: Literal["allow", "ask"] = "ask"
+
+    @field_validator("arguments")
+    @classmethod
+    def usable_names(cls, arguments: dict[str, CustomArgument]) -> dict[str, CustomArgument]:
+        """They become the fields of a class, so they can't be called like something it already has."""
+        for name in arguments:
+            if not name.isidentifier() or name.startswith(("_", "model_")) or hasattr(BaseModel, name):
+                raise ValueError(f"an argument can't be called {name!r}")
+        return arguments
+
+
+class CustomSettings(BaseModel):
+    """Everything in a .hspace/settings.json file."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    instructions: str = ""  # added to the system prompt
+    commands: dict[str, Permission] = {}  # the start of a command, and whether it may run
+    tools: list[CustomTool] = []
+    trusted_projects: list[Path] = []  # only counts in the file in your home folder

@@ -3,8 +3,18 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from models.pydantic_models import Answer, Tool, ToolCall, ToolResult
+from models.pydantic_models import (
+    Answer,
+    EditFileArguments,
+    ReadFileArguments,
+    Tool,
+    ToolCall,
+    ToolResult,
+    WriteFileArguments,
+)
 from utils.errors import ToolError
+
+FILE_ARGUMENTS = (ReadFileArguments, WriteFileArguments, EditFileArguments)
 
 
 class Toolbox:
@@ -47,7 +57,10 @@ class Toolbox:
                 preview = tool.preview(arguments) if tool.preview else describe(arguments)
                 answer = confirm(tool, preview)
                 if answer == "no":
-                    return failed("The user said no, so it did not run.")
+                    return failed(
+                        "The user said no, so it did not run. Don't ask for it again. "
+                        "Go on without it, and say in your answer that it was not done."
+                    )
                 if answer == "always":
                     self.always.add(scope(tool, arguments))
             return tool.run(arguments)
@@ -59,8 +72,9 @@ class Toolbox:
 
 def scope(tool: Tool, arguments: BaseModel) -> str:
     """How far an "always" reaches: the same tool on the same file, or exactly the same call."""
-    path = getattr(arguments, "path", None)
-    return f"{tool.name} {Path(path).resolve() if path else arguments.model_dump_json()}"
+    if isinstance(arguments, FILE_ARGUMENTS):
+        return f"{tool.name} {Path(arguments.path).resolve()}"
+    return f"{tool.name} {arguments.model_dump_json()}"
 
 
 def describe(arguments: BaseModel) -> str:

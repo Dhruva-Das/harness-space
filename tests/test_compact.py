@@ -78,6 +78,14 @@ def test_compact_by_hand_and_no_rewind_into_a_summary(provider, talk):  # noqa: 
     assert "[Notes on" not in shown and "  1  second" in shown
 
 
+def test_a_limit_that_the_tools_alone_fill_does_not_summarize_forever(provider, talk, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(settings, "MAX_CONTEXT", 1000)
+    fake = provider(["long answer " * 50, "THE NOTES", "a", "b", "c"])
+    fake.sizes = [1500] * 5
+    _, shown = talk("first", "second", "third", "fourth")
+    assert len(fake.requests) == 5 and shown.count("is a summary now") == 1 and "nothing to" not in shown
+
+
 def test_a_resumed_chat_knows_its_size(provider, monkeypatch):
     monkeypatch.setattr(settings, "MAX_CONTEXT", 1000)
     fake = provider(["long answer " * 50, "short", "THE NOTES", "fine"])

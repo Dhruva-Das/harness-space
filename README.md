@@ -86,6 +86,29 @@ Start with a verb. Explain why, not what.
 
 The model always sees the name and the description. It opens the rest only when the task calls for it.
 
+## Your own rules and tools
+
+Put them in `.hspace/settings.json` in your home folder. All parts are optional.
+
+```json
+{
+  "instructions": "Prefer the standard library.",
+  "commands": {"npm test": "allow", "git push": "block"},
+  "tools": [{
+    "name": "ticket",
+    "description": "Look up a ticket by its number.",
+    "command": "python scripts/ticket.py",
+    "arguments": {"number": {"type": "integer", "description": "The number after the #"}}
+  }]
+}
+```
+
+- **`instructions`** are added to what the model is told.
+- **`commands`** decides about commands that start with these words: `allow`, `ask` or `block`. The strictest rule that fits wins. An allowed command still asks when something the harness can't judge is on the same line, such as `>`, `$` or a second command.
+- **`tools`** are commands of yours. The arguments arrive as JSON on standard input, and what the command prints is the result. A type is `string`, `integer`, `number` or `boolean`, and `"required": false` makes an argument optional. Each call needs your yes, unless the tool has `"permission": "allow"`.
+
+A project can have its own `.hspace/settings.json`. It is ignored until you trust the project, because it comes with whatever you download and can allow commands. Read it first. Then use `--trust` for one run, or add the folder to `"trusted_projects": ["C:/code/shop"]` in the file in your home folder.
+
 ## Settings
 
 These go in `.env`, or in `.hspace/.env` in your home folder. Only the first two are needed.
@@ -119,10 +142,12 @@ Everything turns around one loop in `agent_service.py`: ask the model, run the t
 | `seen_service.py` | notices files that changed after the model read them |
 | `plan_service.py` | the plan for bigger jobs, repeated so it doesn't get lost |
 | `skill_service.py` | instructions that are opened when they are needed |
+| `custom_service.py` | your own rules and tools from the settings files |
+| `report_service.py` | the report for `--json` |
 | `explore_service.py` | a second agent that looks things up and returns a report |
 | `compact_service.py` | turns the older part of a long chat into a summary |
 
-`models/pydantic_models.py` has the shape of all data, `prompts/` what the model is told, and `utils/screen.py` everything you see.
+`models/pydantic_models.py` has the shape of all data, `prompts/` what the model is told, and `utils/screen.py` everything you see. With `--json`, `utils/record_screen.py` takes its place.
 
 ## Test
 

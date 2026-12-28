@@ -1,3 +1,4 @@
+from config import settings
 from models.pydantic_models import Message, Usage
 from services.history_service import History
 from services.model_service import ModelError, ask_model
@@ -51,6 +52,18 @@ def compact(history: History) -> Usage | None:
     history.summarize(cut, Message(role="user", content=INTRODUCTION + reply.text, plan=plan, summary=True))
     seen_files.restore(history.messages)
     return reply.usage
+
+
+def is_worth_it(history: History) -> bool:
+    """
+    Whether enough was said since the last summary to make another one.
+
+    The instructions and the tools are in every request too, and no summary
+    makes those shorter. If they fill the limit alone, we would otherwise
+    summarize the summary again before every single request.
+    """
+    new = sum(size(message) for message in history.messages[1:] if not message.summary)
+    return new * 2 >= settings.MAX_CONTEXT  # characters against tokens: about an eighth of the limit
 
 
 def cut_point(messages: list[Message]) -> int:

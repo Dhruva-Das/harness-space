@@ -29,20 +29,21 @@ LISTED_CHATS = 20
 class Chat:
     """A conversation that goes on: every message builds on the ones before it."""
 
-    def __init__(self, toolbox: Toolbox, screen: Screen) -> None:
+    def __init__(self, toolbox: Toolbox, screen: Screen, instructions: str = "") -> None:
         self.toolbox = toolbox
         self.screen = screen
+        self.instructions = instructions  # the user's own, from the settings files
         self.screen.commands = list(COMMANDS)
         self.start_over()
 
     def start_over(self) -> None:
         """Begin an empty chat. The old one stays saved."""
-        self.history = History([system_message()], new_chat_file())
+        self.history = History([system_message(self.instructions)], new_chat_file())
         seen_files.forget_all()
 
     def open(self, file: Path) -> None:
         """Go on with a saved chat."""
-        self.history = load_history(file, system_message())
+        self.history = load_history(file, system_message(self.instructions))
         answer_open_calls(self.history)
         seen_files.restore(self.history.messages)
         said = [message for message in self.history.messages if message.role != "tool" and message.content]
@@ -124,11 +125,11 @@ class Chat:
             self.screen.note("\nStopped. You can go on with another message.")
 
 
-def system_message() -> Message:
-    """The instructions for the model, with the facts about this computer filled in."""
+def system_message(instructions: str = "") -> Message:
+    """The instructions for the model, with the facts about this computer and the user's own wishes."""
     template = settings.PROMPT_PATH.read_text(encoding="utf-8")
     facts = template.format(folder=Path.cwd(), shell=SHELL_NAME, sandbox=sandbox_note())
-    return Message(role="system", content=facts + skill_list(find_skills().skills))
+    return Message(role="system", content=facts + skill_list(find_skills().skills) + (instructions and f"\n{instructions}\n"))
 
 
 def answer_open_calls(history: History) -> None:

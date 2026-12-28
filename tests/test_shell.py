@@ -6,7 +6,7 @@ import pytest
 from app import main
 from config import settings
 from models.pydantic_models import ShellArguments, ToolCall
-from services.shell_service import run_command
+from services.shell_service import command_environment, run_command
 from utils.process_utils import WINDOWS
 
 PYTHON = f'& "{sys.executable}"' if WINDOWS else f'"{sys.executable}"'
@@ -50,3 +50,11 @@ def test_a_command_runs_only_after_a_yes(provider, capsys, monkeypatch, tmp_path
     assert (tmp_path / "made.txt").exists() == ran
     assert ("The user said no" in capsys.readouterr().out) != ran
     assert fake.requests[0]["tools"][0]["function"]["parameters"]["required"] == ["command"]
+
+
+def test_commands_do_not_get_the_python_folder_of_the_harness(monkeypatch):
+    monkeypatch.setenv("PYTHONHOME", "ours")
+    monkeypatch.setenv("UV_INTERNAL__PYTHONHOME", "ours")
+    assert "PYTHONHOME" not in command_environment()
+    monkeypatch.setenv("PYTHONHOME", "set by the user")
+    assert command_environment()["PYTHONHOME"] == "set by the user"
