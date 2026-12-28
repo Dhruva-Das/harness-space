@@ -16,6 +16,14 @@ from config import settings  # noqa: E402
 from fake_provider import FakeProvider  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def empty_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The tests must not depend on what is in your real home folder."""
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setattr(Path, "home", lambda: home)
+    return home
+
+
 @pytest.fixture
 def provider(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[list], FakeProvider]]:
     """provider(["answer", ...]) starts a fake provider and points the settings at it."""

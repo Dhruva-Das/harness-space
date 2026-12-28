@@ -5,6 +5,7 @@ from models.pydantic_models import Message, Usage
 from services.agent_service import run_agent
 from services.model_service import ModelError
 from services.shell_service import SHELL_NAME
+from services.skill_service import find_skills, skill_list
 from services.toolbox import Toolbox
 from utils.screen import Screen
 
@@ -69,7 +70,8 @@ class Chat:
 def system_prompt() -> str:
     """The instructions for the model, with the facts about this computer filled in."""
     template = settings.PROMPT_PATH.read_text(encoding="utf-8")
-    return template.format(folder=Path.cwd(), shell=SHELL_NAME)
+    facts = template.format(folder=Path.cwd(), shell=SHELL_NAME)
+    return facts + skill_list(find_skills().skills)
 
 
 def answer_open_calls(messages: list[Message]) -> None:

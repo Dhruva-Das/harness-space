@@ -5,6 +5,7 @@ from services.chat_service import Chat
 from services.file_service import read_file_tool
 from services.model_service import ModelError
 from services.shell_service import shell_tool
+from services.skill_service import find_skills, open_skill_tool
 from services.toolbox import Toolbox
 from utils.screen import Screen
 
@@ -15,7 +16,15 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("prompt", nargs="*", help="one task; leave it out to open a chat")
     options = parser.parse_args(arguments)
 
-    chat = Chat(Toolbox([shell_tool, read_file_tool]), Screen())
+    screen = Screen()
+    search = find_skills()
+    for problem in search.problems:
+        screen.note(problem)
+    tools = [shell_tool, read_file_tool]
+    if search.skills:
+        tools.append(open_skill_tool)
+
+    chat = Chat(Toolbox(tools), screen)
     if not options.prompt:
         chat.run()
         return

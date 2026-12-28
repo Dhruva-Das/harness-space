@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -109,3 +110,25 @@ class ReadFileArguments(BaseModel):
     path: str = Field(description="The file to read; relative paths start in the current folder")
     start_line: int = Field(default=1, ge=1, description="The first line to read")
     line_count: int = Field(default=400, ge=1, le=2000, description="How many lines to read")
+
+
+class Skill(BaseModel):
+    """Instructions for one kind of work, read from a SKILL.md file."""
+
+    name: str = Field(min_length=1)
+    description: str = Field(min_length=1)  # always in the prompt, so keep it short
+    instructions: str = Field(min_length=1)  # only sent when the model opens the skill
+    folder: Path
+
+
+class SkillSearch(BaseModel):
+    """The skills that were found, and what was wrong with the others."""
+
+    skills: list[Skill]
+    problems: list[str]
+
+
+class OpenSkillArguments(BaseModel):
+    """What the model has to send when it uses the open_skill tool."""
+
+    name: str = Field(description="The skill's name, as it is in the list")

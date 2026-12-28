@@ -8,5 +8,8 @@ rich==15.0.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 
+# Skill files
+pyyaml==6.0.5
+
 # Development
 pytest==9.2.0
