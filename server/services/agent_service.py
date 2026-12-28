@@ -11,7 +11,7 @@ from utils.screen import Screen
 from utils.text_utils import shorten_middle
 
 
-def run_agent(history: History, toolbox: Toolbox, screen: Screen) -> Usage:
+def run_agent(history: History, toolbox: Toolbox, screen: Screen, rounds: int | None = None) -> Usage:
     """
     Work on the user's request until the model has nothing left to do.
 
@@ -19,8 +19,9 @@ def run_agent(history: History, toolbox: Toolbox, screen: Screen) -> Usage:
     A reply without tool calls is the final answer. Everything said along the
     way is added to the history, because the model itself remembers nothing.
     """
+    rounds = rounds or settings.MAX_ROUNDS
     spent = Usage()
-    for _ in range(settings.MAX_ROUNDS):
+    for _ in range(rounds):
         if history.size > settings.MAX_CONTEXT:
             spent += make_room(history, screen)
         live = live_message(current_plan(history.messages))
@@ -28,6 +29,7 @@ def run_agent(history: History, toolbox: Toolbox, screen: Screen) -> Usage:
             reply = ask_model([*history.messages, live], tools=toolbox.definitions())
         spent += reply.usage
         history.count(reply.usage)
+        history.size = reply.usage.prompt_tokens
         history.add(Message(role="assistant", content=reply.text, tool_calls=reply.tool_calls))
         if reply.text:
             screen.reply(reply.text)
@@ -36,12 +38,15 @@ def run_agent(history: History, toolbox: Toolbox, screen: Screen) -> Usage:
 
         for call in reply.tool_calls:
             result = toolbox.run(call, screen.confirm)
+            if result.usage:
+                spent += result.usage
+                history.count(result.usage)
             text = hide_key(shorten_middle(result.text, settings.MAX_RESULT_LENGTH))
             screen.result(call, result.model_copy(update={"text": text}))
             files = seen_files.take_new()
             history.add(Message(role="tool", content=text, tool_call_id=call.id, files=files, plan=result.plan))
 
-    screen.note(f"Stopped after {settings.MAX_ROUNDS} rounds; the job may not be finished.")
+    screen.note(f"Stopped after {rounds} rounds; the job may not be finished.")
     return spent
 
 

@@ -82,6 +82,10 @@ class Screen:
         style = "dim" if result.ok else "red"
         self.console.print(Text(first_lines(result.text, SHOWN_LINES), style=style))
 
+    def beside(self) -> "SideScreen":
+        """A screen for a second agent that works for the first one."""
+        return SideScreen(self.console)
+
     def note(self, text: str) -> None:
         """A message from the program itself."""
         self.console.print(Text(text, style="magenta"))
@@ -96,3 +100,16 @@ class Screen:
     def thinking(self, what: str = "thinking") -> AbstractContextManager:
         """An animation for while the model works."""
         return self.console.status(what)
+
+
+class SideScreen(Screen):
+    """Shows one line for each thing a second agent does. Its questions still reach the user."""
+
+    def reply(self, text: str) -> None:
+        """Nothing: what it says is for the first agent."""
+
+    def result(self, call: ToolCall, result: ToolResult) -> None:
+        """What it looked at, without what it found."""
+        self.asked = False
+        style = "dim" if result.ok else "red"
+        self.console.print(Text(f"  . {call.name} {one_line(call.arguments, 100)}", style=style))

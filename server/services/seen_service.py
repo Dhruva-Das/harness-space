@@ -1,4 +1,6 @@
 import hashlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from models.pydantic_models import Message
@@ -36,6 +38,16 @@ class SeenFiles:
         """A new chat starts, so the model knows nothing."""
         self.fingerprints.clear()
         self.new.clear()
+
+    @contextmanager
+    def apart(self) -> Iterator[None]:
+        """For another agent that starts knowing nothing. What it reads is not remembered here."""
+        fingerprints, new = self.fingerprints, self.new
+        self.fingerprints, self.new = {}, {}
+        try:
+            yield
+        finally:
+            self.fingerprints, self.new = fingerprints, new
 
     def is_known(self, path: Path) -> bool:
         """Whether the model has seen this file, even if it has changed since."""

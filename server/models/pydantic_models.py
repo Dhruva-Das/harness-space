@@ -91,6 +91,7 @@ class ToolResult(BaseModel):
     text: str
     ok: bool = True
     plan: list[PlanStep] | None = None  # None when the plan stays as it is
+    usage: Usage | None = None  # tokens, when the tool asked a model itself
 
 
 class Tool(BaseModel):
@@ -134,6 +135,27 @@ class ReadFileArguments(BaseModel):
     path: str = Field(description="The file to read; relative paths start in the current folder")
     start_line: int = Field(default=1, ge=1, description="The first line to read")
     line_count: int = Field(default=400, ge=1, le=2000, description="How many lines to read")
+
+
+class FindFilesArguments(BaseModel):
+    """What the model has to send when it uses the find_files tool."""
+
+    files: str = Field(default="*", description="Which files, such as *.py or src/*")
+
+
+class SearchArguments(BaseModel):
+    """What the model has to send when it uses the search tool."""
+
+    pattern: str = Field(min_length=1, description="A regular expression; put (?i) in front to ignore case")
+    files: str = Field(default="*", description="Where to look, such as *.py or src/*")
+
+
+class ExploreArguments(BaseModel):
+    """What the model has to send when it uses the explore tool."""
+
+    question: str = Field(
+        min_length=1, description="What to find out, with every name and place you already know"
+    )
 
 
 class Skill(BaseModel):

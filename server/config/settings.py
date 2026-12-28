@@ -31,6 +31,7 @@ class Settings(BaseSettings):
 
     # Agent configuration
     MAX_ROUNDS: int = Field(default=30, ge=1, description="Model requests for one task")
+    EXPLORE_ROUNDS: int = Field(default=15, ge=1, description="Model requests for one question to the explorer")
     MAX_CONTEXT: int = Field(
         default=100_000, ge=1000, description="Tokens in a request before older messages become a summary"
     )
@@ -40,6 +41,7 @@ class Settings(BaseSettings):
 
     # Prompt configuration
     PROMPT_PATH: Path = SERVER / "prompts" / "prompt.txt"
+    EXPLORE_PROMPT_PATH: Path = SERVER / "prompts" / "explore.txt"
 
 
 def load_settings() -> Settings:

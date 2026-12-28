@@ -31,7 +31,6 @@ class History:
     def count(self, usage: Usage) -> None:
         """Tokens were used. They stay used, also after a rewind."""
         self.spent += usage
-        self.size = usage.prompt_tokens
         self.write(ChatEntry(usage=usage))
 
     def rewind(self, keep: int) -> None:

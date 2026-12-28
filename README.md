@@ -32,7 +32,7 @@ Reading files in the project and commands that only list things run without a qu
 
 If you have [Codex](https://github.com/openai/codex), commands also run in its open source sandbox. They can write only in the project and in the folder for temporary files, and they have no internet. It works with the Codex CLI and with the copy inside the ChatGPT app or VS Code extension, and it needs no account. On Linux, install `bubblewrap` too. The first lines of a chat say whether it is on. `SANDBOX=false` in `.env` turns it off, for example to install packages.
 
-For a bigger job the model writes a plan and ticks off the steps as it works.
+For a bigger job the model writes a plan and ticks off the steps as it works. To find out how something works, it can send an explorer: a second agent that can only read and search, and whose findings come back as a short report.
 
 ## Skills
 
