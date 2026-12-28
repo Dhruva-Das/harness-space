@@ -4,6 +4,7 @@ import subprocess
 from config import settings
 from models.pydantic_models import CommandResult, ShellArguments, Tool, ToolResult
 from services.permission_service import shell_permission
+from services.sandbox_service import sandboxed
 from utils.process_utils import WINDOWS, ProcessGroup
 
 SHELL_NAME = "PowerShell" if WINDOWS else "sh"
@@ -23,7 +24,7 @@ def run_command(command: str) -> CommandResult:
     # Commands don't get to see our own settings, such as the API key.
     hidden = type(settings).model_fields
     process = subprocess.Popen(
-        shell_line(command),
+        sandboxed(shell_line(command)),
         env={name: value for name, value in os.environ.items() if name not in hidden},
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,

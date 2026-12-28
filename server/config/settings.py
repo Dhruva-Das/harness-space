@@ -26,6 +26,8 @@ class Settings(BaseSettings):
 
     # Shell configuration
     COMMAND_TIMEOUT: float = Field(default=60, gt=0, description="Seconds a command may take")
+    SANDBOX: bool = Field(default=True, description="Run commands in a sandbox, if there is one")
+    CODEX_PATH: Path | None = Field(default=None, description="The Codex program, if it isn't found by itself")
 
     # Agent configuration
     MAX_ROUNDS: int = Field(default=30, ge=1, description="Model requests for one task")

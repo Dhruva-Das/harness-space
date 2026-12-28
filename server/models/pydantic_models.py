@@ -10,6 +10,7 @@ Permission = Literal["allow", "ask", "block"]  # what may happen with a tool cal
 Answer = Literal["yes", "always", "no"]  # what the user says when asked about one
 
 
+
 class ToolCall(BaseModel):
     """The model asking us to run something. It can't run anything itself."""
 

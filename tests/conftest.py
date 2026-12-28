@@ -11,6 +11,7 @@ sys.path[:0] = [str(TESTS), str(TESTS.parent / "server")]
 # Set before the settings are loaded. These win over .env, so tests never use your real key.
 os.environ["GEMINI_API_KEY"] = "test-key"
 os.environ["MODEL_NAME"] = "test-model"
+os.environ["SANDBOX"] = "false"  # it makes every command slower; test_sandbox.py turns it on
 
 from config import settings  # noqa: E402
 from fake_provider import FakeProvider  # noqa: E402

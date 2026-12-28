@@ -5,6 +5,7 @@ from models.pydantic_models import Message
 from services.agent_service import run_agent
 from services.history_service import History, load_history, new_chat_file, saved_chats
 from services.model_service import ModelError
+from services.sandbox_service import has_sandbox, sandbox_note
 from services.seen_service import seen_files
 from services.shell_service import SHELL_NAME
 from services.skill_service import find_skills, skill_list
@@ -81,7 +82,7 @@ class Chat:
 
     def run(self) -> None:
         """Talk with the user until they leave."""
-        self.screen.note(f"{settings.MODEL_NAME} in {Path.cwd()}\n/help shows the commands")
+        self.screen.note(f"{settings.MODEL_NAME} in {Path.cwd()}\nsandbox for commands: {'on' if has_sandbox() else 'off'}\n/help shows the commands")
         while True:
             try:
                 text = self.screen.ask()
@@ -115,7 +116,7 @@ class Chat:
 def system_message() -> Message:
     """The instructions for the model, with the facts about this computer filled in."""
     template = settings.PROMPT_PATH.read_text(encoding="utf-8")
-    facts = template.format(folder=Path.cwd(), shell=SHELL_NAME)
+    facts = template.format(folder=Path.cwd(), shell=SHELL_NAME, sandbox=sandbox_note())
     return Message(role="system", content=facts + skill_list(find_skills().skills))
 
 

@@ -28,6 +28,7 @@ def test_commands_do_not_see_the_key():
 
 
 def test_a_slow_command_is_stopped_with_everything_it_started(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     # The first program starts a second one and leaves, so the second has to be found another way.
     script = tmp_path / "start.py"
     script.write_text(
