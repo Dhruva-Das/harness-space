@@ -76,6 +76,12 @@ class Usage(BaseModel):
             completion_tokens=self.completion_tokens + other.completion_tokens,
         )
 
+    def __sub__(self, other: "Usage") -> "Usage":
+        return Usage(
+            prompt_tokens=self.prompt_tokens - other.prompt_tokens,
+            completion_tokens=self.completion_tokens - other.completion_tokens,
+        )
+
 
 class Reply(BaseModel):
     """What came back from the model."""
@@ -242,3 +248,23 @@ class SavedChat(BaseModel):
     folder: Path
     last_used: datetime
     title: str
+
+
+class ToolRecord(BaseModel):
+    """One tool call in a report."""
+
+    name: str
+    arguments: str
+    ok: bool
+    result: str
+
+
+class Report(BaseModel):
+    """What happened in one task, for the program that started it."""
+
+    ok: bool
+    answer: str
+    error: str | None
+    tools: list[ToolRecord]
+    notes: list[str]
+    usage: Usage

@@ -16,8 +16,9 @@ PREVIEW_LINES = 80  # of what the user is asked about
 class Screen:
     """Everything the user sees and types. No other file prints or asks."""
 
-    def __init__(self, console: Console | None = None) -> None:
+    def __init__(self, console: Console | None = None, approve: bool = False) -> None:
         self.console = console or Console(highlight=False)
+        self.approve = approve  # say yes to everything that is not blocked
         self.commands: list[str] = []  # what the input line can complete
         self.reader: LineReader | None = None
         self.asked = False  # whether the user has already seen the call that is running
@@ -39,6 +40,8 @@ class Screen:
         colours = {"+": "green", "-": "red", "@": "cyan"} if tool.preview else {}
         for line in first_lines(preview, PREVIEW_LINES).splitlines():
             self.console.print(Text(line, style=colours.get(line[:1], "")))
+        if self.approve:
+            return "yes"
         self.console.print("[yellow]allow it? y yes, a always, enter no >[/] ", end="")
         try:
             answer = input().strip().lower()
@@ -84,7 +87,7 @@ class Screen:
 
     def beside(self) -> "SideScreen":
         """A screen for a second agent that works for the first one."""
-        return SideScreen(self.console)
+        return SideScreen(self.console, self.approve)
 
     def note(self, text: str) -> None:
         """A message from the program itself."""

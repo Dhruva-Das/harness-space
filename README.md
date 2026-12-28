@@ -39,6 +39,14 @@ To use it in any other folder, add `bin` to your PATH (Windows) or make an alias
 alias hspace='~/harness-space/.venv/bin/python ~/harness-space/server/app.py'
 ```
 
+**From a script.** `--json` prints a report with the answer, every tool call and the tokens used, and the exit code is 1 if the task failed. Nobody is there to answer, so whatever needs a yes is refused, unless you add `--yes`. A `-` stands for text that is piped in.
+
+```bash
+hspace --json "which python version does this project need?"
+git diff | hspace "review this change:" -
+hspace --yes "fix the failing test"     # only where nothing can get lost
+```
+
 | In a chat | |
 |---|---|
 | `/new` | start a new chat |
